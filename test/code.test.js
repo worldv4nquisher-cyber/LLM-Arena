@@ -79,7 +79,7 @@ test('Code Warriors task, match, standings and persistence stay event-specific',
   assert.equal((await custom.json()).ranked, false);
   assert.deepEqual(await get('/api/ladder/code'), []);
 
-  const demo = await post({ seed: 71 });
+  const demo = await post({});
   assert.equal(demo.status, 200);
   const match = await demo.json();
   assert.equal(match.ranked, true);
@@ -88,6 +88,13 @@ test('Code Warriors task, match, standings and persistence stay event-specific',
   assert.equal(rows.find(r => r.wins).id, 'builtin:' + match.winner);
   assert.equal(league.code.find(r => r.wins).id, match.winner);
   assert.equal(league.code.length, 5);
+  for (let i = 0; i < 2; i++) {
+    const fixed = await post({ seed: match.seed });
+    assert.equal(fixed.status, 200);
+    assert.deepEqual(await fixed.json(), { ...match, ranked: false });
+  }
+  assert.deepEqual(await get('/api/ladder/code'), rows);
+  assert.deepEqual((await get('/api/league')).code, league.code);
   assert.deepEqual(await get('/api/ladder/royale'), []);
   assert.deepEqual(await get('/api/ladder'), []);
   await server.league.reset();

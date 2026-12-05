@@ -190,16 +190,18 @@ export function createArena({ env = process.env, turnDelay, request = fetch, lad
     if (req.method === 'POST' && path === '/api/code') {
       if (!validJSON(req)) return json(res, 415, { error: '仅接受本站的 JSON 比赛请求。' });
       const input = await matchInput(req, 8192);
-      const seed = input?.seed ?? randomInt(0x100000000);
+      const seed = input?.seed;
       const programs = input?.programs;
       if (!input || typeof input !== 'object' || Array.isArray(input) ||
-          !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff ||
+          (seed !== undefined && (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)) ||
           (programs !== undefined && (!programs || typeof programs !== 'object' || Array.isArray(programs) ||
           Object.keys(programs).length !== codePlayers.length || !codePlayers.every(id => Object.hasOwn(programs, id))))) {
         return json(res, 400, { error: '请提供有效种子或五位选手各自的程序。' });
       }
       let replay;
-      try { replay = runCodeMatch({ seed, programs }); }
+      try {
+        replay = runCodeMatch({ seed: seed ?? randomInt(0x100000000), programs, ranked: seed === undefined && programs === undefined });
+      }
       catch (error) { return json(res, 400, { error: error.message }); }
       if (replay.ranked) await ladder.recordCode(replay.ranking);
       return json(res, 200, replay);

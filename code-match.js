@@ -124,7 +124,7 @@ function decide(program, actor, entrants, round) {
   return { action: 'fortify', rule: null, line: null, evidence: [] };
 }
 
-export function runCodeMatch({ seed, programs = builtinPrograms, ranked = programs === builtinPrograms }) {
+export function runCodeMatch({ seed, programs = builtinPrograms, ranked = false }) {
   const rng = seededRng(seed);
   const spawn = shuffle([[0, 0], [3, 0], [6, 1], [5, 6], [0, 5]], rng);
   const entrants = codePlayers.map((id, i) => ({
