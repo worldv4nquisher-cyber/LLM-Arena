@@ -265,6 +265,8 @@ try{
 refreshLadder();
 json('/api/ladder/royale').then(rows=>$('ladder-royale').replaceChildren(royaleTable(rows,controllerLabel,'控制器')))
   .catch(()=>{$('ladder-royale').textContent='混战天梯暂时不可用。';});
+json('/api/ladder/code').then(rows=>$('ladder-code').replaceChildren(royaleTable(rows,controllerLabel,'控制器','暂无代码战绩。')))
+  .catch(()=>{$('ladder-code').textContent='代码天梯暂时不可用。';});
 league=mountLeague({onWatch:watchLeague,onUpdate:({live,season})=>{
   if(leagueMatch?.status!=='live'||leagueMatch.id===live?.id)return;
   const match=season?.matches.find(m=>m.id===leagueMatch.id);
