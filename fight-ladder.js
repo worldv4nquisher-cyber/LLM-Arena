@@ -5,8 +5,7 @@ import {addRoyaleResult,royaleStandings} from './royale-standings.js';
 
 const empty=()=>({games:0,wins:0,losses:0,draws:0,mistakes:0,decisions:0,predictionsCorrect:0,predictions:0,predictionsScored:0,predictionsCategoryCorrect:0,predictionsExactCorrect:0,feintsSuccessful:0,feintsAttempted:0,improvements:0,damageImprovement:0,predictionImprovement:0});
 const pairKey=ids=>JSON.stringify([...ids].sort());
-const emptyRoyale=()=>({fighters:{},controllers:{}});
-const emptyRace=()=>({fighters:{},controllers:{}});
+const emptyFreeForAll=()=>({fighters:{},controllers:{}});
 function addRaceResult(entries,ranking,key) {
   for(const result of ranking) {
     const id=result[key];
@@ -18,19 +17,19 @@ function addRaceResult(entries,ranking,key) {
   }
 }
 export function createLadder({path=new URL('./data/ladder.json',import.meta.url)}={}) {
-  let entries={},pairs={},royale=emptyRoyale(),race=emptyRace(),raceGeneration=0,queue=Promise.resolve();
-  const ready=(async()=>{if(path===null)return;try{const data=JSON.parse(await readFile(path,'utf8'));if(data.version===1&&data.entries&&data.pairs){entries=data.entries;pairs=data.pairs;if(data.royale?.fighters&&data.royale?.controllers)royale=data.royale;if(data.race?.fighters&&data.race?.controllers)race=data.race;}}catch{/* Persistence is best effort. */}})();
+  let entries={},pairs={},royale=emptyFreeForAll(),code=emptyFreeForAll(),race=emptyFreeForAll(),raceGeneration=0,queue=Promise.resolve();
+  const ready=(async()=>{if(path===null)return;try{const data=JSON.parse(await readFile(path,'utf8'));if(data.version===1&&data.entries&&data.pairs){entries=data.entries;pairs=data.pairs;if(data.royale?.fighters&&data.royale?.controllers)royale=data.royale;if(data.code?.fighters&&data.code?.controllers)code=data.code;if(data.race?.fighters&&data.race?.controllers)race=data.race;}}catch{/* Persistence is best effort. */}})();
   async function persist() {
     if(path===null)return;
     try {
       const file=path instanceof URL?path:pathToFileURL(resolve(path));
       await mkdir(dirname(fileURLToPath(file)),{recursive:true});
       const temporary=new URL(`${file.href}.tmp`);
-      await writeFile(temporary,JSON.stringify({version:1,entries,pairs,royale,race}));await rename(temporary,file);
+      await writeFile(temporary,JSON.stringify({version:1,entries,pairs,royale,code,race}));await rename(temporary,file);
     } catch {/* In-memory results remain available. */}
   }
   return {
-    async reset(){raceGeneration++;await ready;entries={};pairs={};royale=emptyRoyale();race=emptyRace();queue=queue.then(persist);await queue;},
+    async reset(){raceGeneration++;await ready;entries={};pairs={};royale=emptyFreeForAll();code=emptyFreeForAll();race=emptyFreeForAll();queue=queue.then(persist);await queue;},
     raceGeneration(){return raceGeneration;},
     async raceSnapshot(group='controllers'){
       await ready;
@@ -43,6 +42,13 @@ export function createLadder({path=new URL('./data/ladder.json',import.meta.url)
       addRaceResult(race.controllers,ranking,'controller');
       queue=queue.then(persist);await queue;
       return generation===raceGeneration;
+    },
+    async codeSnapshot(group='controllers'){await ready;return royaleStandings(code[group]);},
+    async recordCode(ranking){
+      await ready;
+      addRoyaleResult(code.fighters,ranking);
+      addRoyaleResult(code.controllers,ranking,'controller');
+      queue=queue.then(persist);await queue;
     },
     async royaleSnapshot(group='controllers'){await ready;return royaleStandings(royale[group]);},
     async recordRoyale(ranking){

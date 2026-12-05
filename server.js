@@ -14,6 +14,7 @@ import { createDanmaku } from './fight-danmaku.js';
 import { runRoyale } from './royale-match.js';
 import { defaultRoyalePlayers } from './royale-standings.js';
 import { raceTasks, runRace } from './race-match.js';
+import { codePlayers, codeTask, runCodeMatch } from './code-match.js';
 
 const assets = new Map([
   ['/', ['fight.html', 'text/html; charset=utf-8']],
@@ -27,6 +28,10 @@ const assets = new Map([
   ['/race-motion.js', ['race-motion.js', 'text/javascript; charset=utf-8']],
   ['/race-watch.js', ['race-watch.js', 'text/javascript; charset=utf-8']],
   ['/race.css', ['race.css', 'text/css; charset=utf-8']],
+  ['/code', ['code.html', 'text/html; charset=utf-8']],
+  ['/code.css', ['code.css', 'text/css; charset=utf-8']],
+  ['/code.js', ['code.js', 'text/javascript; charset=utf-8']],
+  ['/code-scene.js', ['code-scene.js', 'text/javascript; charset=utf-8']],
   ['/classic', ['index.html', 'text/html; charset=utf-8']],
   ['/fight.css', ['fight.css', 'text/css; charset=utf-8']],
   ['/fight.js', ['fight.js', 'text/javascript; charset=utf-8']],
@@ -62,13 +67,13 @@ function json(res, status, value) {
 
 const validSpectator = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
 
-async function matchInput(req) {
+async function matchInput(req, maxBytes = 2048) {
   const chunks = [];
   let length = 0;
   try {
     for await (const chunk of req.iterator({ destroyOnReturn: false })) {
       length += chunk.length;
-      if (length > 2048) {
+      if (length > maxBytes) {
         req.resume();
         return null;
       }
@@ -215,6 +220,29 @@ export function createArena({ env = process.env, turnDelay, raceTurnDelay = 1750
         }catch{job.status='error';job.error='竞速计算失败。';}
       });
       return json(res,202,{id});
+    }
+    if (req.method === 'GET' && path === '/api/ladder/code') return json(res, 200, await ladder.codeSnapshot());
+    if (req.method === 'GET' && path === '/api/code/task') {
+      return json(res, 200, { tasks: codePlayers.map(codeTask) });
+    }
+    if (req.method === 'POST' && path === '/api/code') {
+      if (!validJSON(req)) return json(res, 415, { error: '仅接受本站的 JSON 比赛请求。' });
+      const input = await matchInput(req, 8192);
+      const seed = input?.seed;
+      const programs = input?.programs;
+      if (!input || typeof input !== 'object' || Array.isArray(input) ||
+          (seed !== undefined && (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)) ||
+          (programs !== undefined && (!programs || typeof programs !== 'object' || Array.isArray(programs) ||
+          Object.keys(programs).length !== codePlayers.length || !codePlayers.every(id => Object.hasOwn(programs, id))))) {
+        return json(res, 400, { error: '请提供有效种子或五位选手各自的程序。' });
+      }
+      let replay;
+      try {
+        replay = runCodeMatch({ seed: seed ?? randomInt(0x100000000), programs, ranked: seed === undefined && programs === undefined });
+      }
+      catch (error) { return json(res, 400, { error: error.message }); }
+      if (replay.ranked) await ladder.recordCode(replay.ranking);
+      return json(res, 200, replay);
     }
     if (req.method === 'GET' && /^\/api\/royale\/[^/]+$/.test(path)) {
       const job=jobs.get(path.split('/').at(-1));
