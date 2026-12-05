@@ -1,0 +1,199 @@
+/* Shared celestial theatre skin. Scene geometry, fighter colors and game states
+   deliberately stay in their event stylesheets. */
+@font-face {
+  /* Locally hosted Noto Serif SC heading subset; SIL OFL in celestial-font-license.txt. */
+  font-family: "Arena Celestial";
+  src: url("/celestial-title.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+.celestial-page {
+  --bg: #080e20;
+  --panel: #111b32;
+  --console: #111b32;
+  --line: #c7aa6830;
+  --text: #eeeadf;
+  --ink: #eeeadf;
+  --muted: #a4afc9;
+  --soft: #a4afc9;
+  --secondary: #a4afc9;
+  --gold: #e1c58b;
+  --lavender: #dac18a;
+  --mint: #dac18a;
+  --ice: #dac18a;
+  --acid: #dac18a;
+  --orchid: #b8bff4;
+  --title-font: "Arena Celestial", "Noto Serif CJK SC", "Songti SC", Georgia, serif;
+  color: var(--text);
+  background: radial-gradient(ellipse at 6% 14%, #344c7638, transparent 34rem),
+    radial-gradient(ellipse at 96% 4%, #5e438c33, transparent 42rem),
+    radial-gradient(ellipse at 60% 65%, #153f5c20, transparent 50rem), var(--bg);
+  font-family: "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  min-height: 100vh;
+  isolation: isolate;
+}
+.celestial-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: .45;
+  background-image: radial-gradient(circle, #f2deb0 0 .65px, transparent 1px),
+    radial-gradient(circle, #b1c9ff 0 .7px, transparent 1.2px);
+  background-size: 139px 163px, 227px 211px;
+  background-position: 19px 37px, 73px 93px;
+}
+.celestial-page ::selection { background: #e1c58b; color: #10192c; }
+.celestial-page :is(button, a, select, input, summary):focus-visible {
+  outline: 2px solid #f0d9a1;
+  outline-offset: 4px;
+}
+.celestial-page :is(button, select, input) { font-family: inherit; }
+.celestial-page :is(.arena-layout, .league-grid, .fighter-grid, .fighter-hero) > *, .celestial-page .player-config { min-width: 0; }
+.celestial-page #prediction-match { width: 100%; min-width: 0; }
+.celestial-page :is(.topbar, .mast) {
+  height: auto;
+  min-height: 86px;
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3vw, 48px);
+  padding: 16px 4%;
+  background: #080e20e8;
+  border-bottom: 1px solid #bca36c40;
+  box-shadow: 0 1px 0 #ead6a009;
+}
+.celestial-page .brand { display: flex; align-items: center; gap: 12px; font: 600 18px Georgia, serif; letter-spacing: .08em; flex: none; }
+.celestial-page .brand > span:last-child { color: #eeeadf; font-size: 18px; margin: 0; }
+.celestial-page .brand-light { display: inline; font-size: inherit; font-weight: 400; color: var(--gold); margin-left: 5px; }
+.celestial-page .brand small { display: block; color: #a0abc5; font: 9px/1.6 system-ui, sans-serif; letter-spacing: .26em; margin-top: 5px; }
+.celestial-page .brand-icon { position: relative; display: block; flex: none; width: 40px; height: 40px; margin: 0; text-align: center; border: 1px solid #d5b87b80; color: var(--gold); font: 30px/38px Georgia, serif; transform: rotate(-5deg); background: linear-gradient(145deg, #34416b44, #cbb07512); }
+.celestial-page .brand-icon span { position: absolute; right: -6px; top: -12px; color: #f7e7bf; font-size: 14px; margin: 0; }
+.celestial-page :is(.topbar, .mast) nav {
+  display: flex;
+  height: auto;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px clamp(12px, 1.6vw, 24px);
+  color: #a9b3cb;
+  font-size: 12px;
+  font-weight: 400;
+}
+.celestial-page :is(.topbar, .mast) nav a { display: flex; align-items: center; position: relative; min-height: 35px; padding: 5px 0; border: 0; box-shadow: none; }
+.celestial-page :is(.topbar, .mast) nav a:is(.active, [aria-current="page"]) { color: #f0dba9; }
+.celestial-page :is(.topbar, .mast) nav a:is(.active, [aria-current="page"])::after { content: ""; position: absolute; height: 1px; background: linear-gradient(90deg, #e6cc94, #e6cc9400); inset: auto 0 0; }
+.celestial-page :is(.topbar, .mast) nav a:hover { color: #f0dba9; }
+.celestial-page :is(.season, .edition, .mast-tag) { color: #c8b382; font: 9px/1.8 ui-monospace, monospace; letter-spacing: .16em; margin-left: auto; white-space: nowrap; }
+.celestial-page .status-dot { background: #dac18a; box-shadow: 0 0 10px #dab97280; }
+.celestial-page > main { width: 100%; max-width: 1560px; padding: 0 4% 32px; margin: auto; }
+.celestial-page :is(.page-heading, .royale-heading, .siege-heading, .hero) {
+  position: relative;
+  min-height: 208px;
+  margin: 0;
+  padding: 42px 0 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  isolation: isolate;
+}
+.celestial-page :is(.page-heading, .royale-heading, .siege-heading, .hero)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(650px, 65vw);
+  height: 100%;
+  right: 0;
+  top: 0;
+  background: url("/celestial-chart.svg") 80% 47% / 440px no-repeat;
+  opacity: .35;
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 80%, transparent);
+}
+.celestial-page :is(.eyebrow, .kicker, .royale-kicker, .siege-kicker) { color: #cbb782; font: 10px/1.6 ui-monospace, monospace; letter-spacing: .2em; }
+.celestial-page :is(.page-heading, .royale-heading, .siege-heading, .hero) h1 {
+  color: #eee4ce;
+  font: 600 clamp(30px, 3.6vw, 52px)/1.35 var(--title-font);
+  letter-spacing: .08em;
+  margin: 10px 0;
+  text-shadow: 0 2px 28px #c9ab6422;
+}
+.celestial-page h1 > span { color: #c4b17f; }
+.celestial-home .page-heading h1 > span, .celestial-replays .page-heading h1 > span { display: block; font: 10px/1.5 Georgia, serif; letter-spacing: .3em; margin: 9px 0 0; color: #9daac9; }
+.celestial-page :is(.lede, .royale-subtitle, .siege-heading p:last-child, .hero-detail) { color: #a9b4cd; font-size: 13px; line-height: 1.8; }
+.celestial-page :is(.demo-label, .royale-serial, .serial, .siege-mark) { color: #d5bd87; border-color: #cbb17455; background: #0e193080; }
+.celestial-page :is(.royale-serial, .serial) { padding: 12px 18px; border-left: 1px solid #cbb17455; border-right: 1px solid #cbb17455; }
+.celestial-page :is(.royale-serial b, .serial b) { color: #e2cca0; font-family: Georgia, serif; font-weight: 400; }
+.celestial-page :is(.panel, .control-panel, .royale-broadcast, .royale-desk, .royale-tape, .siege-broadcast, .siege-desk, .siege-panel, .track-panel, .pit, .lower, .league-panel, .ladder-panel, .results-panel) {
+  border: 1px solid #c7aa6838;
+  border-radius: 10px;
+  background: linear-gradient(125deg, #26375929, transparent 55%), #101a2eee;
+  box-shadow: 0 14px 48px #02071533, inset 0 1px #f1d6970a;
+}
+.celestial-home .arena-layout > .broadcast { border: 1px solid #cfb57666; box-shadow: 0 0 0 4px #cdb57408, 0 20px 70px #02071577; border-radius: 12px; }
+.celestial-page :is(.royale-broadcast, .siege-broadcast, .track-panel, .arena.panel) { border-color: #cfb57666; }
+.celestial-page :is(.bar, .track-header, .panel-bar) { background: #101b30; color: #d5c398; border-bottom: 1px solid #c7aa682b; }
+.celestial-page :is(.control-panel, .desk, .royale-desk, .siege-desk, .pit) { border-top: 2px solid #bfa36b; }
+.celestial-page :is(.control-panel, .desk, .royale-desk, .siege-desk, .pit) h2 { font-weight: 500; letter-spacing: .12em; color: #e9ddc3; }
+.celestial-page :is(.commentary, .royale-commentary, .siege-commentary, .ticker, .playback, .royale-playback, .siege-playback) { background: #0e182a; border-color: #c7aa682b; }
+.celestial-page :is(.commentary, .royale-commentary, .siege-commentary) p { color: #e4dfd4; }
+.celestial-page :is(.mic, .royale-commentary-icon, .siege-commentary > i) { color: #dfc58c; background: #c9aa6210; border-color: #c7aa6840; }
+.celestial-page :is(.primary-button, .start, #start, #royale-start, #siege-start, .button-primary) {
+  color: #162039;
+  background: linear-gradient(115deg, #f0dfb3, #c8a66b);
+  border: 1px solid #eedbad;
+  border-radius: 5px;
+  box-shadow: 0 4px 18px #cfa85b18, inset 0 1px #fff8;
+  font-weight: 700;
+}
+.celestial-page :is(.primary-button, .start, #start, #royale-start, #siege-start, .button-primary):hover:not(:disabled) { background: linear-gradient(115deg, #fff0cb, #dfbe82); filter: none; }
+.celestial-page :is(select, input, #danmaku-input, #prediction-match) { color: #e6e5e6; background: #0c1527; border: 1px solid #a6b8da35; border-radius: 5px; }
+.celestial-page select option { background: #0c1527; }
+.celestial-page :is(.series-setting select, .series-setting input, .player-config select, .filters select, .siege-desk select) { background: #0c1527; border-color: #a6b8da35; }
+.celestial-page :is(.royale-entrant, .program, .fighter, .gate, .siege-score > div, .stat-card, .schedule-row, .match-row, .spectator-tools, .league-prediction) { background: #142039; border-color: #8aa5d128; }
+.celestial-page .fighter[aria-pressed="true"] { border-color: var(--fighter); background: color-mix(in srgb, var(--fighter) 12%, #142039); }
+.celestial-page .royale-entrant[data-active="true"] { border-color: var(--entrant); }
+.celestial-page .schedule-row.live { background: #352540; border-color: #d4a78b88; }
+.celestial-page :is(.schedule-row.live .schedule-watch, .match-row.live a.watch) { background: #a94466; color: #fff; }
+.celestial-page :is(.program-lines, #prompt, #telemetry, .league-status, .schedule-status, .stat-card small, .empty, #prediction-score, #prediction-tally, #prediction-status) { color: #a9b5cf; }
+.celestial-page :is(.spectator-tools button, .prediction-picks button, .history-replay, #run-ladder, .schedule-watch, .match-row a.watch) { background: #233252; color: #e5d5b4; border-color: #c7aa6855; }
+.celestial-page :is(.spectator-tools button, .prediction-picks button)[aria-pressed="true"] { background: #4b4660; border-color: #e1c58b; }
+.celestial-page .league-live { background: linear-gradient(115deg, #253457, #111c32); border-color: #bda56b50; }
+.celestial-page .league-live[data-state="live"] { background: linear-gradient(115deg, #3d2c50, #17203a 70%); border-color: #d4a78b70; box-shadow: 0 0 25px #b78c7120; }
+.celestial-page .league-previous { background: #c7aa680c; }
+.celestial-page :is(.section-heading h2, .league-panel h2, .results-panel h2, .post h2, .royale-tape h2, .siege-panel h2, .lower h2) { color: #e7d7b6; font-weight: 500; letter-spacing: .08em; }
+.celestial-page :is(th, .table-scroll th) { color: #aab7cf; }
+.celestial-page :is(td, .table-scroll td) { border-color: #c7aa681c; }
+.celestial-page :is(.fighter-stage, .roster-card) { background: radial-gradient(ellipse at 50% 15%, #44608e30, transparent 70%), #111b30; border-color: #a5b9dd33; }
+.celestial-page .roster-card.selected { border-color: #d7ba7b; }
+.celestial-page :is(footer, .royale-footer, .siege-footer) { color: #92a0bf; border-color: #c7aa6830; }
+.celestial-fighter .fighter-hero { padding-top: 30px; }
+.celestial-fighter .fighter-switch { padding-top: 30px; }
+.celestial-classic { --surface: #111b32; --subtle: #18243b; --border: #a6b8da35; --text-muted: #a4afc9; --ember-surface: #111b32; --neutral-black: #0b1426; }
+.celestial-classic .header-inner { display: flex; flex-wrap: wrap; align-items: center; min-height: 0; gap: 32px; width: 100%; padding: 0; }
+.celestial-classic .topbar .brand img { border: 1px solid #bfa36b; border-radius: 50%; }
+.celestial-classic .topbar .brand-accent { color: var(--gold); }
+.celestial-classic .hero { min-height: 250px; margin: 28px 0 34px; padding: 32px; background: linear-gradient(120deg, #1d2b49, #111b32 65%, #23213e); border-color: #c7aa6840; }
+.celestial-classic .hero::before { left: auto; right: 0; width: 65%; }
+.celestial-classic .hero h1 span { font: inherit; }
+.celestial-classic .hero-index { opacity: .4; color: #d1b67d; }
+@media (min-width: 1200px) { .celestial-home .page-heading { min-height: 215px; } }
+@media (max-width: 1200px) { .celestial-page :is(.season, .edition, .mast-tag) { display: none; } }
+@media (max-width: 800px) {
+  .celestial-classic .hero { margin: 20px 0 28px; padding: 24px; }
+  .celestial-home .arena-layout, .celestial-home .control-panel { grid-template-columns: minmax(0, 1fr); }
+  .celestial-home .control-panel .player-config { grid-column: 1; }
+  .celestial-home .match-controls { background: #0d172bf7; border-top-color: #c7aa6860; }
+  .celestial-page :is(.topbar, .mast) { align-items: flex-start; flex-direction: column; padding: 16px 4% 12px; gap: 12px; }
+  .celestial-page :is(.topbar, .mast) nav { width: 100%; gap: 4px 18px; font-size: 11px; }
+  .celestial-page :is(.page-heading, .royale-heading, .siege-heading, .hero) { min-height: 180px; padding: 28px 0; }
+  .celestial-page :is(.royale-serial, .serial, .demo-label, .siege-mark) { display: none; }
+  .celestial-page .hero { align-items: flex-start; flex-direction: column; gap: 18px; }
+  .celestial-page :is(.page-heading, .royale-heading, .siege-heading, .hero)::before { background-size: 320px; width: 80%; opacity: .18; }
+  .celestial-page .controls { width: 100%; flex-wrap: wrap; }
+  .celestial-page .controls select { min-width: 0; max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celestial-page *, .celestial-page *::before, .celestial-page *::after { scroll-behavior: auto; }
+  .celestial-page .league-live[data-state="live"] small { animation: none; }
+}
