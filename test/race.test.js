@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+import { racePlayers, raceTasks, runRace } from '../race-match.js';
+import { createLadder } from '../fight-ladder.js';
+import { createArena } from '../server.js';
+
+test('all task suites judge five independent contestants and score only actual finishers', async () => {
+  const champions=[];
+  for(const task of raceTasks) {
+    const replay=await runRace({taskId:task.id});
+    assert.deepEqual(replay.entrants.map(p=>p.id),racePlayers);
+    assert.ok(replay.ranking.every(p=>p.passed===task.gates.length&&p.finished!==null));
+    assert.equal(replay.ranking[0].points,10);
+    champions.push(replay.ranking[0].id);
+    const submissions=replay.beats.filter(b=>b.action==='submit');
+    assert.ok(submissions.some(b=>b.tests.some(t=>!t.passed)));
+    if(task.id==='query') assert.ok(submissions.some(b=>b.tests.some(t=>t.error==='超过性能预算')));
+    for(const {id,finished} of replay.ranking) {
+      const beats=replay.beats.filter(b=>b.id===id);
+      assert.equal(beats.at(-1).turn,finished);
+      assert.equal(beats.at(-1).tests.every(t=>t.passed),true);
+    }
+  }
+  assert.deepEqual(champions,['gpt','claude','gemini']);
+});
+
+test('controller interface accepts a different valid program, rejects invalid programs and bounds timeouts', async () => {
+  const program=['if',['eq',['get','path'],'/health'],
+    ['if',['eq',['get','method'],'GET'],['if',['get','ready'],200,503],405],404];
+  const views=[];
+  const controllers=racePlayers.map((id,i)=>({id,decide(view) {
+    views.push(view);
+    if(i===0||i===4) return {action:'submit',program};
+    if(i===1) return {action:'submit',program:['unknown']};
+    if(i===2) return {action:'submit',program:200};
+    return new Promise(()=>{});
+  }}));
+  const replay=await runRace({taskId:'endpoint',controllers,deadline:20});
+  assert.ok(views.every(v=>v.event==='race'&&v.task.id==='endpoint'&&v.task.tests===undefined));
+  assert.deepEqual(replay.ranking.filter(p=>p.place===1).map(p=>p.id),['gpt','grok']);
+  assert.equal(replay.ranking.find(p=>p.id==='gemini').passed,1);
+  assert.ok(replay.ranking.filter(p=>p.finished===null).every(p=>p.points===0));
+  assert.ok(replay.beats.some(b=>b.id==='claude'&&b.action==='invalid'));
+  assert.ok(replay.beats.some(b=>b.id==='deepseek'&&/超时/.test(b.reason)));
+});
+
+test('race route publishes live tests and records separate league and ladder results', async t => {
+  const ladder=createLadder({path:null});
+  const server=createArena({env:{},ladder,raceTurnDelay:30,league:{path:null,autostart:false}});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const base='http://127.0.0.1:'+server.address().port;
+  const get=async path=>(await fetch(base+path)).json();
+  const post=body=>fetch(base+'/api/race',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  assert.equal((await fetch(base+'/race')).status,200);
+  assert.equal((await get('/api/race/tasks')).length,3);
+  assert.equal((await post({task:'missing'})).status,400);
+  const response=await post({task:'query'});
+  assert.equal(response.status,202);
+  const {id}=await response.json();
+  assert.equal((await fetch(base+'/api/royale/'+id)).status,404);
+  let job=await get('/api/race/'+id),live=false;
+  for(let i=0;i<200&&job.status==='running';i++) {
+    if(job.beats.some(b=>b.tests)) live=true;
+    await delay(5);
+    job=await get('/api/race/'+id);
+  }
+  assert.ok(live);
+  assert.equal(job.status,'done');
+  assert.equal(job.replay.ranking[0].id,'gemini');
+  assert.equal((await get('/api/league')).race[0].id,'gemini');
+  assert.equal((await get('/api/ladder/race'))[0].id,'builtin:gemini');
+  assert.deepEqual(await get('/api/ladder/royale'),[]);
+  assert.deepEqual(await get('/api/ladder'),[]);
+});

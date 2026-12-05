@@ -13,6 +13,7 @@ import { createLeague } from './fight-league.js';
 import { createDanmaku } from './fight-danmaku.js';
 import { runRoyale } from './royale-match.js';
 import { defaultRoyalePlayers } from './royale-standings.js';
+import { raceTasks, runRace } from './race-match.js';
 
 const assets = new Map([
   ['/', ['fight.html', 'text/html; charset=utf-8']],
@@ -20,6 +21,10 @@ const assets = new Map([
   ['/royale.js', ['royale.js', 'text/javascript; charset=utf-8']],
   ['/royale-scene.js', ['royale-scene.js', 'text/javascript; charset=utf-8']],
   ['/royale.css', ['royale.css', 'text/css; charset=utf-8']],
+  ['/race', ['race.html', 'text/html; charset=utf-8']],
+  ['/race.js', ['race.js', 'text/javascript; charset=utf-8']],
+  ['/race-scene.js', ['race-scene.js', 'text/javascript; charset=utf-8']],
+  ['/race.css', ['race.css', 'text/css; charset=utf-8']],
   ['/classic', ['index.html', 'text/html; charset=utf-8']],
   ['/fight.css', ['fight.css', 'text/css; charset=utf-8']],
   ['/fight.js', ['fight.js', 'text/javascript; charset=utf-8']],
@@ -73,7 +78,7 @@ async function matchInput(req) {
   }
 }
 
-export function createArena({ env = process.env, turnDelay, request = fetch, ladder = createLadder(), deadlines, league: leagueOptions } = {}) {
+export function createArena({ env = process.env, turnDelay, raceTurnDelay = 1750, request = fetch, ladder = createLadder(), deadlines, league: leagueOptions } = {}) {
   const models = availableModels(env);
   let liveInProgress = false;
   const controllers = [
@@ -178,6 +183,33 @@ export function createArena({ env = process.env, turnDelay, request = fetch, lad
     if (req.method === 'GET' && path === '/api/controllers') return json(res, 200, controllers);
     if (req.method === 'GET' && path === '/api/ladder') return json(res, 200, await ladder.snapshot());
     if (req.method === 'GET' && path === '/api/ladder/royale') return json(res, 200, await ladder.royaleSnapshot());
+    if (req.method === 'GET' && path === '/api/ladder/race') return json(res, 200, await ladder.raceSnapshot());
+    if (req.method === 'GET' && path === '/api/race/tasks') return json(res, 200, raceTasks);
+    if (req.method === 'GET' && /^\/api\/race\/[^/]+$/.test(path)) {
+      const job=jobs.get(path.split('/').at(-1));
+      return job?.event==='race'?json(res,200,job):json(res,404,{error:'找不到竞速任务。'});
+    }
+    if (req.method === 'POST' && path === '/api/race') {
+      if(!validJSON(req))return json(res,415,{error:'仅接受本站的 JSON 比赛请求。'});
+      const input=await matchInput(req);
+      const seed=input?.seed??randomInt(0x100000000);
+      const task=input?.task??raceTasks[seed%raceTasks.length]?.id;
+      if(!input||typeof input!=='object'||Array.isArray(input)||!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff||
+        !raceTasks.some(t=>t.id===task)) return json(res,400,{error:'竞速题目或种子无效。'});
+      const reserved=reserveJob('race');
+      if(!reserved)return json(res,429,{error:'比赛任务已满，请稍后重试。'});
+      const {id,job}=reserved;
+      job.beats=[];
+      setImmediate(async()=>{
+        try {
+          const replay=await runRace({taskId:task,seed,turnDelay:raceTurnDelay,
+            onStart:initial=>{job.initial=initial;},onBeat:beat=>{job.beats.push(beat);}});
+          await ladder.recordRace(replay.ranking);
+          job.replay=replay;job.status='done';
+        }catch{job.status='error';job.error='竞速计算失败。';}
+      });
+      return json(res,202,{id});
+    }
     if (req.method === 'GET' && /^\/api\/royale\/[^/]+$/.test(path)) {
       const job=jobs.get(path.split('/').at(-1));
       return job?.event==='royale'?json(res,200,job):json(res,404,{error:'找不到混战任务。'});
