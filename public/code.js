@@ -1,5 +1,4 @@
 import { fighters } from './fight-engine.js';
-import { CodeScene } from './code-scene.js';
 import { node, royaleTable, symbols } from './league-ui.js';
 
 const $ = id => document.getElementById(id);
@@ -79,8 +78,15 @@ for (const button of cameraButtons) button.addEventListener('click', () => {
   if (scene) scene.mode = camera;
   for (const mode of cameraButtons) mode.setAttribute('aria-pressed', String(mode === button));
 });
-try { scene = new CodeScene($('world'), fighters, rehearsal, fallback); }
-catch { fallback(); }
+async function loadScene() {
+  try {
+    const { CodeScene } = await import('./code-scene.js');
+    scene = new CodeScene($('world'), fighters, rehearsal, fallback);
+    scene.mode = camera;
+  } catch {
+    fallback();
+  }
+}
 
 function monitor(state, beat, champion) {
   $('alive').textContent = String(state.entrants.filter(p => p.hp).length).padStart(2, '0') + ' / 05';
@@ -254,4 +260,5 @@ pause.addEventListener('click', () => {
 replayButton.addEventListener('click', begin);
 monitor(current);
 standings();
+loadScene();
 requestAnimationFrame(frame);
