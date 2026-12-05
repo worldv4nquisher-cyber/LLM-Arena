@@ -50,7 +50,7 @@
   outline-offset: 4px;
 }
 .celestial-page :is(button, select, input) { font-family: inherit; }
-.celestial-page :is(.arena-layout, .league-grid) > *, .celestial-page .player-config { min-width: 0; }
+.celestial-page :is(.arena-layout, .league-grid, .fighter-grid, .fighter-hero) > *, .celestial-page .player-config { min-width: 0; }
 .celestial-page #prediction-match { width: 100%; min-width: 0; }
 .celestial-page :is(.topbar, .mast) {
   height: auto;
