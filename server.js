@@ -21,6 +21,7 @@ const assets = new Map([
   ['/celestial.css', ['celestial.css', 'text/css; charset=utf-8']],
   ['/celestial-chart.svg', ['celestial-chart.svg', 'image/svg+xml']],
   ['/celestial-title.ttf', ['celestial-title.ttf', 'font/ttf']],
+  ['/celestial-font-license.txt', ['celestial-font-license.txt', 'text/plain; charset=utf-8']],
   ['/', ['fight.html', 'text/html; charset=utf-8']],
   ['/royale', ['royale.html', 'text/html; charset=utf-8']],
   ['/royale.js', ['royale.js', 'text/javascript; charset=utf-8']],
