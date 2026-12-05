@@ -1,10 +1,10 @@
 import * as T from '/vendor/three.module.js';
 import { makeFighter } from './fight-models.js';
 import { batchMeshes } from './fight-scene.js';
+import { advanceFinisher, finishLine as finish, hasCrossed, replayPosition } from './race-motion.js';
 
 const lane = 2.24;
 const start = 5;
-const finish = -20;
 const zAt = n => start + n * (finish - start) / 5;
 const laneX = i => (i - 2) * lane;
 const standard = (color, extra) => new T.MeshStandardMaterial({color,roughness:.72,...extra});
@@ -51,7 +51,11 @@ export class RaceScene {
     this.renderer.toneMappingExposure=1.35;
     this.renderer.domElement.setAttribute('aria-hidden','true');
     container.append(this.renderer.domElement);
-    this.renderer.domElement.addEventListener('webglcontextlost',onLost);
+    this.renderer.domElement.addEventListener('webglcontextlost',()=>{
+      this.crossing?.resolve();
+      this.crossing=null;
+      onLost();
+    });
     this.resize=new ResizeObserver(()=>{
       const {clientWidth:w,clientHeight:h}=container;
       this.camera.aspect=Math.max(1,w)/Math.max(1,h);
@@ -180,6 +184,7 @@ export class RaceScene {
       r.target=start;
     }
     if(mode==='ready'||mode==='entrance') {
+      this.finishSnapshot=null;
       this.podium.visible=false;
       for(const r of this.runners) this.progress(r.id,0);
     }
@@ -190,6 +195,24 @@ export class RaceScene {
     r.pass=passed;
     r.target=zAt(passed)-(passed===5?.95:0);
     this.gateLamps[r.index].forEach((m,i)=>{m.material=i<passed?this.passMats[r.index]:this.off;});
+  }
+  firstFinish(ids) {
+    return this.playCrossing('first-finish',ids);
+  }
+  recapFinish(ids) {
+    if(!this.finishSnapshot)return;
+    for(const position of this.finishSnapshot) {
+      const r=this.runners.find(r=>r.id===position.id);
+      this.progress(r.id,position.pass);
+      Object.assign(r,replayPosition(position,ids));
+    }
+    this.center=finish+1;
+    this.camera.position.set(9.4,7.2,this.center+11.8);
+    return this.playCrossing('finish',ids);
+  }
+  playCrossing(mode,ids) {
+    this.mode=mode;
+    return new Promise(resolve=>{this.crossing={ids,resolve};});
   }
   celebrate(ranking) {
     this.mode='podium';
@@ -216,9 +239,10 @@ export class RaceScene {
     const podium=this.mode==='podium';
     const slow=this.mode==='finish'||this.mode==='first-finish';
     for(const r of this.runners) {
-      r.z=smooth(r.z,r.target,slow?1.75:4.1,dt);
+      const crossing=this.crossing?.ids.includes(r.id);
+      r.z=crossing?advanceFinisher(r.z,r.target,dt):smooth(r.z,r.target,4.1,dt);
       const running=Math.abs(r.z-r.target)>.15&&!podium;
-      const step=this.reduced?0:Math.sin(t*(slow?9:17)+r.index*1.7)*(running?.58:0);
+      const step=this.reduced?0:Math.sin(t*(crossing?9:17)+r.index*1.7)*(running?.58:0);
       const root=r.rig.root;
       root.position.set(podium?r.podium.x:laneX(r.index),(podium?r.podium.y:0)+Math.abs(step)*.20,podium?r.podium.z:r.z);
       root.scale.setScalar(podium?r.podium.scale:.9);
@@ -244,5 +268,13 @@ export class RaceScene {
     this.focus.set(0,podium?1.45:1.02,this.center-(podium?0:1.28));
     this.camera.lookAt(this.focus);
     this.renderer.render(this.scene,this.camera);
+    if(this.crossing&&hasCrossed(this.runners,this.crossing.ids)) {
+      if(this.mode==='first-finish') {
+        this.finishSnapshot=this.runners.map(({id,z,pass})=>({id,z,pass}));
+      }
+      const {resolve}=this.crossing;
+      this.crossing=null;
+      resolve();
+    }
   }
 }

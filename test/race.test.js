@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { racePlayers, raceTasks, runRace } from '../race-match.js';
+import { advanceFinisher, finishLine, hasCrossed, replayPosition } from '../public/race-motion.js';
 import { createLadder } from '../fight-ladder.js';
 import { createArena } from '../server.js';
 
@@ -37,13 +38,33 @@ test('controller interface accepts a different valid program, rejects invalid pr
     if(i===2) return {action:'submit',program:200};
     return new Promise(()=>{});
   }}));
-  const replay=await runRace({taskId:'endpoint',controllers,deadline:20});
+const replay=await runRace({taskId:'endpoint',controllers,deadline:20});
   assert.ok(views.every(v=>v.event==='race'&&v.task.id==='endpoint'&&v.task.tests===undefined));
   assert.deepEqual(replay.ranking.filter(p=>p.place===1).map(p=>p.id),['gpt','grok']);
   assert.equal(replay.ranking.find(p=>p.id==='gemini').passed,1);
   assert.ok(replay.ranking.filter(p=>p.finished===null).every(p=>p.points===0));
   assert.ok(replay.beats.some(b=>b.id==='claude'&&b.action==='invalid'));
   assert.ok(replay.beats.some(b=>b.id==='deepseek'&&/超时/.test(b.reason)));
+});
+
+test('finish and recap wait for the winner to cross, independent of frame speed', () => {
+  const winners=['claude'];
+  const winner={id:'claude',z:-15,target:finishLine-.95};
+  const grok={id:'grok',z:-17.045,target:-15};
+  assert.equal(hasCrossed([winner,grok],winners),false);
+  for(let i=0;i<40&&!hasCrossed([winner,grok],winners);i++) {
+    winner.z=advanceFinisher(winner.z,winner.target,.085);
+  }
+  assert.ok(winner.z<finishLine);
+  const replay=[winner,grok].map(r=>({...r,...replayPosition(r,winners)}));
+  assert.equal(hasCrossed(replay,winners),false);
+  assert.equal(replay[1].target,grok.z);
+  assert.equal(replay[1].z,grok.z);
+  for(let i=0;i<40&&!hasCrossed(replay,winners);i++) {
+    replay[0].z=advanceFinisher(replay[0].z,replay[0].target,.25);
+  }
+  assert.ok(replay[0].z<finishLine);
+  assert.ok(replay[1].z>finishLine);
 });
 
 test('race route publishes live tests and records separate league and ladder results', async t => {

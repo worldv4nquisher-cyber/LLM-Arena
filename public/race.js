@@ -21,7 +21,7 @@ const rows = new Map(fighters.map(f=>{
   $('lanes').append(row);
   return [f.id,{count,segments}];
 }));
-const graphicsLost=()=>{$('graphics').hidden=false;};
+const graphicsLost=()=>{$('graphics').hidden=false;scene=undefined;};
 try {scene=new RaceScene($('track'),fighters,graphicsLost);}
 catch {graphicsLost();}
 
@@ -103,10 +103,8 @@ function addSubmissions(batch,focus) {
   }
 }
 
-function onTurn(batch) {
+async function onTurn(batch) {
   const leaderBefore=Math.max(...counts.values());
-  if(leaderBefore<5&&batch.some(b=>b.finished)) scene?.setMode('first-finish');
-  else scene?.setMode('live');
   let focus, best=-Infinity;
   for(const beat of batch) {
     const name=fighter(beat.id).name;
@@ -128,6 +126,11 @@ function onTurn(batch) {
     focus.passed>leaderBefore&&leaderBefore>0?`冲到第 ${focus.passed} 关！`:
     focus.action==='submit'?`通过 ${focus.passed}/5 关。`:'';
   $('call').textContent=`${name}：${focus.reason}。${advance}`;
+  const first=leaderBefore<5?batch.filter(b=>b.finished):[];
+  if(first.length) {
+    await scene?.firstFinish(first.map(b=>b.id));
+    scene?.setMode('live');
+  }
 }
 
 function showRanking(ranking) {
@@ -181,7 +184,7 @@ async function launch() {
       const job=await json('/api/race/'+id);
       if(job.status==='error')throw new Error(job.error);
       const pending=job.beats.slice(seen);
-      for(const turn of new Set(pending.map(b=>b.turn)))onTurn(pending.filter(b=>b.turn===turn));
+      for(const turn of new Set(pending.map(b=>b.turn)))await onTurn(pending.filter(b=>b.turn===turn));
       seen+=pending.length;
       replay=job.replay;
       if(!replay)await pause(220);
@@ -189,10 +192,11 @@ async function launch() {
     if(!replay)throw new Error('比赛等待超时，请重试。');
     const leaders=replay.ranking.filter(p=>p.place===1&&p.finished!==null);
     const names=leaders.map(p=>fighter(p.id).name).join(' / ');
-    $('phase').textContent='冲线回顾';
-    scene?.setMode('finish');
-    showMoment('finish','CHEQUERED FLAG',leaders.length?`${names} 冲线`:'比赛结束');
-    await pause(1450);
+    if(leaders.length) {
+      $('phase').textContent='冲线回顾';
+      showMoment('finish','CHEQUERED FLAG',`${names} 冲线`);
+      await scene?.recapFinish(leaders.map(p=>p.id));
+    }
     if(leaders.length)scene?.celebrate(replay.ranking);
     $('phase').textContent=leaders.length?'颁奖时刻':'比赛结束';
     const finishCall=leaders.length?`${names} 最先通过全部测试。`:'本场无人通过全部测试。';

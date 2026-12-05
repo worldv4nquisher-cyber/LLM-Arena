@@ -42,8 +42,8 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px soli
 .moment small,.moment b{display:block;padding:3px 14px;background:#101826ed}
 .moment small{font:800 .8rem var(--mono);letter-spacing:.16em;color:var(--acid)}
 .moment b{color:var(--ink);font-weight:950;font-size:clamp(2rem,5vw,4rem);line-height:1.23}
-.moment[data-type="podium"]{top:auto;bottom:10px;translate:-50% 0}
-.moment[data-type="podium"] b{font-size:clamp(1rem,2.2vw,1.65rem)}
+.moment:is([data-type="finish"],[data-type="podium"]){top:auto;bottom:10px;translate:-50% 0}
+.moment:is([data-type="finish"],[data-type="podium"]) b{font-size:clamp(1rem,2.2vw,1.65rem)}
 .ticker{border-bottom:1px solid var(--line);background:#24324a}
 .ticker span{background:var(--acid);color:var(--bg);padding:3px 6px;font-weight:900;font-size:.68rem;flex:none}
 .ticker p{margin:0}
