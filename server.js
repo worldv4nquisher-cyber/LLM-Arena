@@ -18,6 +18,9 @@ import { createSiegeController, runSiege, siegeRoster } from './siege-match.js';
 import { codePlayers, codeTask, runCodeMatch } from './code-match.js';
 
 const assets = new Map([
+  ['/celestial.css', ['celestial.css', 'text/css; charset=utf-8']],
+  ['/celestial-chart.svg', ['celestial-chart.svg', 'image/svg+xml']],
+  ['/celestial-title.ttf', ['celestial-title.ttf', 'font/ttf']],
   ['/', ['fight.html', 'text/html; charset=utf-8']],
   ['/royale', ['royale.html', 'text/html; charset=utf-8']],
   ['/royale.js', ['royale.js', 'text/javascript; charset=utf-8']],
