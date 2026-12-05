@@ -192,10 +192,13 @@ export function createArena({ env = process.env, turnDelay, raceTurnDelay = 1750
     if (req.method === 'POST' && path === '/api/race') {
       if(!validJSON(req))return json(res,415,{error:'仅接受本站的 JSON 比赛请求。'});
       const input=await matchInput(req);
-      const seed=input?.seed??randomInt(0x100000000);
-      const task=input?.task??raceTasks[seed%raceTasks.length]?.id;
-      if(!input||typeof input!=='object'||Array.isArray(input)||!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff||
-        !raceTasks.some(t=>t.id===task)) return json(res,400,{error:'竞速题目或种子无效。'});
+      if(!input||typeof input!=='object'||Array.isArray(input)||
+        (input.seed!==undefined&&(!Number.isSafeInteger(input.seed)||input.seed<0||input.seed>0xffffffff))) {
+        return json(res,400,{error:'竞速题目或种子无效。'});
+      }
+      const seed=input.seed??randomInt(0x100000000);
+      const task=input.task??raceTasks[seed%raceTasks.length].id;
+      if(!raceTasks.some(t=>t.id===task))return json(res,400,{error:'竞速题目或种子无效。'});
       const reserved=reserveJob('race');
       if(!reserved)return json(res,429,{error:'比赛任务已满，请稍后重试。'});
       const {id,job}=reserved;

@@ -58,6 +58,8 @@ test('race route publishes live tests and records separate league and ladder res
   assert.equal((await fetch(base+'/race')).status,200);
   assert.equal((await get('/api/race/tasks')).length,3);
   assert.equal((await post({task:'missing'})).status,400);
+  assert.equal((await post({seed:{toString:null}})).status,400);
+  assert.equal((await post({seed:null})).status,400);
   const response=await post({task:'query'});
   assert.equal(response.status,202);
   const {id}=await response.json();
