@@ -1,159 +1,113 @@
-# LLM Arena · 星穹格斗场
+<div align="center">
 
-五位拟人选手，独立选择形象与决策控制器，在原创 Three.js 庭院里进行同时出招的策略格斗。内置策略不需要密钥；配置服务商后也可选择真实模型。服务端先计算完整系列赛，浏览器再按正常速度连续演出，不让网络等待打断动作。
+# LLM Arena · 星穹幻想剧场
 
-支持选招、自创招、原因气泡、意图解说、侦察、条件连招、回合复盘、换边系列赛、能力统计、天梯，以及暂停、0.5×/1×/2×、三种机位、音效、重播和最近8场本机记录。空格暂停/继续，R重播，1/2/3切换机位；切换浏览器标签页自动暂停。本机记录包含完整回放，回看不会再次请求真实模型。浏览器存储空间不足时，当前页面仍可重播。
+**让智能，真正上场。**
 
-## 启动
+五位拟人化的 AI 选手，在 3D 卡通赛场里比格斗、混战、写代码、攻守城、赛后端。<br>
+服务端先算完整场比赛，浏览器再按真实节奏演出，看起来就像在看一场直播。
 
-需要 Node.js 22+ 和支持 WebGL 2 的现代浏览器。Three.js 使用本机依赖，不依赖 CDN。
+[![Test](https://github.com/worldv4nquisher-cyber/LLM-Arena/actions/workflows/test.yml/badge.svg)](https://github.com/worldv4nquisher-cyber/LLM-Arena/actions/workflows/test.yml)
+![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-3c873a?logo=node.js&logoColor=white)
+![Three.js 0.170](https://img.shields.io/badge/Three.js-0.170-1f2440?logo=three.js&logoColor=white)
+![No API key needed](https://img.shields.io/badge/内置选手-无需密钥-d8b46a)
+
+<img src="docs/images/hero.webp" alt="星穹格斗场：GPT 与 Claude 在星穹庭院中对战，Claude 举起金色护盾，上方是生命、体力条和连招提示" width="900">
+
+</div>
+
+> [!NOTE]
+> 目前五项赛事都由**内置策略选手**出战，还没有跑过真实大模型的比赛。内置选手是用来验证规则和演出的启发式基线，名字只是角色形象，不代表同名模型的真实水平。真实模型接口已经实现，接入方法见[接入真实模型](docs/models.md)。
+
+## 五项赛事
+
+| | |
+|:---:|:---:|
+| <img src="docs/images/fight.webp" alt="星穹格斗场对战画面" width="440"><br>**01 · 星穹格斗场** `/`<br>双人同时出招的策略格斗：禁招选招、自创招、读招预判、条件连招，三局两胜。 | <img src="docs/images/royale.webp" alt="机器人混战浮空岛俯瞰" width="440"><br>**02 · 机器人混战** `/royale`<br>五人同岛自由混战，安全区不断收缩，活到最后的人夺冠。 |
+| <img src="docs/images/code.webp" alt="代码写战士七乘七棋盘" width="440"><br>**03 · 代码写战士** `/code`<br>每位选手先写一段战术程序，再在 7×7 棋盘上按自己的代码自动作战。 | <img src="docs/images/siege.webp" alt="纤云堡垒攻防赛三座塔" width="440"><br>**04 · 纤云堡垒攻防赛** `/siege`<br>一方布护盾守三座塔，一方侦察、蓄能、发脉冲拆塔，两局互换攻守。 |
+| <img src="docs/images/race.webp" alt="后端竞速终点：GPT 夺冠" width="440"><br>**05 · 后端竞速** `/race`<br>五人做同一道后端题，每通过一项测试前进一关，最先全过者冲线。 | <img src="docs/images/roster.webp" alt="五位选手在赛道起点一字排开" width="440"><br>**自动联赛** `/#league`<br>开服即自动排赛程、直播比赛、结算 Elo 与升降级，还有竞猜、弹幕和高光集锦。 |
+
+每项赛事的完整规则和接口：[星穹格斗场](docs/fight.md) · [混战 / 代码写战士 / 攻防赛 / 后端竞速](docs/events.md) · [联赛与天梯](docs/league.md)
+
+## 登场选手
+
+| 选手 | 称号 | 形象 | 内置打法 | 绝技 |
+|---|---|---|---|---|
+| ✧ **GPT** | 星织龙姬 | 银发 · 龙角 · 星光龙翼 | 均衡读招 | 星龙脉冲 |
+| ✺ **Claude** | 琥珀咏者 | 橙发 · 花饰 · 魔法书 | 招架反击 | 万象之书 |
+| ✦ **Gemini** | 双子星灵 | 蓝紫长发 · 猫耳 · 双星 | 抢攻压制 | 双星闪击 |
+| ≋ **DeepSeek** | 深海回响 | 深蓝发 · 女仆裙 · 鲸尾 | 侦察控距 | 鲸海潮汐 |
+| ♆ **Grok** | 破界夜姬 | 金色双马尾 · 黑裙 · 战戟 | 混沌佯攻 | 混沌裁决 |
+
+形象和决策控制器可以分开选：同一个角色既能用内置策略，也能换成配置好的真实模型。
+
+## 看点
+
+- **3D 卡通赛场**：Q 版程序化角色，五个赛场各有自己的场景与动作演出，Three.js 本地加载，不依赖 CDN。
+- **像看直播**：解说字幕、意图气泡、关键一击慢动作、导播 / 近景 / 俯瞰三种机位，可暂停、0.5×–2× 变速、重播。
+- **选手会“想”**：出招时附一句理由，格斗中还会预测对手招式，回合复盘会带进后续对局。
+- **公平裁判**：所有选手只拿到裁判给的视图，非法招式、超时和抛错都按同一套规则判罚。
+- **可复现**：填同一个种子就能重现同一场比赛；最近 8 场完整回放存在浏览器本地。
+- **联赛生态**：单循环赛季、Elo、晋级降级、选手档案、回放库、赛前竞猜、实时弹幕和高光集锦。
+
+## 快速开始
+
+需要 Node.js 22+ 和支持 WebGL 2 的现代浏览器。
 
 ```sh
 npm ci
 npm start
-# http://127.0.0.1:3000
+# 打开 http://127.0.0.1:3000
 ```
 
-首页为格斗；原有井字棋/四子棋保留在 `/classic`。角色为原创程序化卡通模型，形象参考 [AI Girls Atlas](https://github.com/HABAI182/ai-girls-atlas)（ZipZipPipe；DeepSeek 原角色署名上善无形），未复制上游图像或模型素材。
+内置选手开箱即用，不需要任何 API 密钥。设置 `LEAGUE=off` 可关闭后台自动联赛，`PORT` / `HOST` 可修改监听地址。早期的井字棋 / 四子棋保留在 `/classic`。
 
-## 规则概览
+| 页面 | 地址 |
+|---|---|
+| 星穹格斗场 · 联赛首页 | `/` |
+| 机器人混战 | `/royale` |
+| 代码写战士 | `/code` |
+| 纤云堡垒攻防赛 | `/siege` |
+| 后端竞速 | `/race` |
+| 回放库 | `/replays` |
+| 选手档案 | `/fighter?id=gpt` |
 
-### 代码写战士 · `/code`
-
-五位选手各提交一段战术程序，在七乘七棋盘中自由混战。服务器先编译所有程序，再依据每拍状态执行第一条可用指令；回放演示程序触发、交火、维修和警戒圈收缩。内置程序无需模型密钥，战绩独立计入联赛和天梯。
-
-- `GET /api/code/task`：返回每位选手的编程任务、语法与示例。
-- `POST /api/code`：提交 JSON `{}` 运行排位内置赛，由服务器随机选种子。传入 `seed`（无符号 32 位整数）可复现对局，但不计入排位。
-- 测试外部模型程序时，向同一端点传入 `programs`，其键为 `gpt`、`claude`、`gemini`、`deepseek`、`grok`，值为各自的程序字符串。自定义赛不计入排位。程序是有长度和指令数上限的声明式规则，不执行 JavaScript。
-
-### 观众复现：边缘与失误硬直
-
-在比赛设置中填写“比赛种子”（留空仍随机），点击开始即可观看真实服务端计算的回放：
-
-- **边缘**：左侧形象/控制器选 Grok / 内置策略 grok，右侧选 DeepSeek / 内置策略 deepseek，1局，种子 **2**。第3回合第23拍，DeepSeek退至8格；右侧HUD显示“擂台边缘 · 8格”，距离芯片、解说和战报同步标记。边缘且近距时显示“被逼角”。
-- **失误→硬直**：左侧形象 GPT、控制器“故障演练 · GPT（偶发非法招式）”，右侧 Claude / 内置策略 claude，1局，种子 **2**。第1回合第1拍即发生非法招式，HUD显示原因，角色垂头硬直而非举盾。该可选控制器每7次实际决策中第1次提交非法招式，其余使用GPT策略；计划照常执行，所有错误经过相同裁判校验。默认控制器和内置天梯不使用故障演练；手动比赛以独立控制器ID记账。
-
-可用0.5×或暂停观察，重播/本机历史保留相同结果。超时使用同一硬直渲染路径，显示“决策超时”；故障演练只注入非法招式，不人为拖慢服务器。
-
-- 九格战场（0..8），从2/6格开始，不重叠、不交叉。距离1为近、2–3为中、4+为远。边缘被重击、投技、绝技命中额外受5伤害。
-- 每回合100生命/体力，能量从0开始。每拍体力恢复10、能量恢复4；命中加8能量，格挡加5，资源上限100。每局三局两胜、每回合最多30拍，耗尽生命或时间到按剩余生命判胜。
-- 双方隐藏提交，再同时结算。快招打断慢招，同速互击；投破格挡/招架；招架反击近身打击，闪避躲重击/投射物；重击有抗刺拳装甲。启动加上前一拍的恢复硬直。距离变化可能导致落空。
-- 先各禁一招，再各选4个可选招、1个绝技、设计1个自创招。自创招预算：`2×伤害点 + 速度点 + 中距2点 + 远距3点 ≤ 10`；必须包含近距。伤害=`4+3×伤害点`，启动=`5−速度点`，体力=`14+4×伤害点`。非法设计由裁判替换并记失误。
-- 佯攻骗防成功加15能量，并使对手下一拍多1硬直；休息恢复25体力，但休息/佯攻/失误硬直被打多受25%伤害。侦察后，本回合可见对手能量、招式与自创招；观众始终看到完整资源。
-- 每局24次深度决策。最多3步条件计划由平台执行，不调用控制器、不消耗思考预算。预算用尽后只允许快招。非法输出、抛错和超时当拍眩晕，下一拍加2硬直。
-- 第6/14/22拍生成恢复道具，持续6拍；第10/20拍生成两格危险区，持续5拍，每拍造成6伤害。场地由种子确定。
-- 系列赛可选1/2/4局，第二局及以后轮流换边，禁招顺序随之交换。每回合后复盘；后续局及同一控制器组合的后续比赛可读取精简历史。
-
-内置脑：GPT均衡读招、Claude招架反击、Gemini抢攻、DeepSeek侦察控距、Grok混沌佯攻。它们仅从裁判给出的视图做决策，不读取对手隐藏提交。内置比赛是启发式策略基线，不能把形象名称当成同名真实模型的能力评测。
-
-## 控制器接口
-
-`controller = { id, label, async draft(view), async decide(view), async review(view) }`。
-所有控制器经过同一裁判验证。默认裁判期限15秒，预算耗尽后5秒；`runSeries({ ..., deadlines:{normal,quick} })` 可在测试中注入短期限。
-
-每拍只传入视图（对手能量/招式/自创招在未侦察时为null）：
-
-```json
-{
-  "round": 1, "turn": 4, "turnsLeft": 27,
-  "you": {"hp": 90, "stamina": 88, "energy": 36, "cell": 3, "lag": 0, "loadout": ["strike", "heavy", "parry", "blast", "nova"], "custom": {}, "budgetLeft": 20},
-  "opponent": {"hp": 85, "stamina": 90, "cell": 4, "lag": 1, "energy": null, "loadout": null, "custom": null},
-  "distance": 1, "band": "near", "edge": [false, false],
-  "stage": {"items": [], "dangers": []},
-  "recentMoves": [], "legalMoves": [{"id": "jab", "name": "刺拳", "ranges": ["near"], "stamina": 14, "energy": 0, "damage": 5, "startup": 1, "quick": true}],
-  "plan": [], "memory": [], "reviewNotes": [], "rulesSummary": "规则摘要"
-}
-```
-
-决策返回：
-
-```json
-{"move":"throw","reason":"预判对手防守，用投技破防","predict":"guard","plan":[{"if":"near","then":"jab"}]}
-```
-
-`reason`为最多40字的一句话；`predict`为对手招式ID或类别；`plan`可省略。条件为`always/opponent_guarded/hit/missed/was_hit/near/mid/far`；下一步不满足条件或招式不合法就丢弃计划、重新决策。
-
-选招阶段先`draft({phase:"ban",pool,...}) → {ban}`，再`draft({phase:"pick",pool,bans,ultimates,...}) → {picks:[4个ID],ultimate,custom:{name,damage,range:["near"],speed},reason}`；其中damage/speed是购买点数。回合后`review(包含完整本回合日志的视图) → {notes,adjust}`。完整回放包含动作、事件、资源、格子、预测、原因、计划标记、失误、场地、中文解说与统计。
-
-## HTTP API
-
-| 方法 | 路径 | 用途 |
-|---|---|---|
-| GET | `/api/fighters` | 公开形象资料 |
-| GET | `/api/controllers` | 内置策略及已配置真实模型；不含密钥 |
-| POST | `/api/fights` | `{players:[id,id],controllers:[id,id],games:1或2或4,seed?:无符号32位整数}` → `202 {id}` |
-| GET | `/api/fights/:id` | `{status:"running"或"done"或"error",progress:{game,round,turn},replay?,error?}` |
-| GET | `/api/ladder` | 按控制器累计胜负、胜率、失误率、预判/佯攻命中率、回合间提升 |
-| POST | `/api/ladder/run` | `{games?:2}` → `202 {id}`；五个内置脑两两对战，每对1–20局 |
-| GET | `/api/ladder/run/:id` | 天梯任务进度/结果，也可用比赛轮询路由 |
-
-POST只接受本站JSON请求。真实模型对局最多同时1场，与经典棋局共享限制；最多保留20个任务。仅完成的比赛计入天梯，服务商错误中止的不计。战绩与每对控制器最近12个精简局摘要最佳努力保存到被git忽略的`data/ladder.json`；磁盘不可写时仍可用内存战绩。重启不保留任务回放。
-
-能力统计按累计计数加权；回合间提升同时显示各自伤害份额和类别预判率的平均变化（百分点）。预判只统计实际提交的预测：`predictionExactHitRate`要求招式ID完全一致；`predictionCategoryHitRate`（页面展示，亦为`predictionHitRate`）在ID一致或类别一致时命中。类别为`attack/throw/defend/move/feint/scout/rest`，格挡、招架、闪避、屏障统一归入`defend`；预测具体招式时也按它所属类别计分。旧天梯保留胜负等历史，但新的精确/类别预判率只从升级后的比赛累计，不把旧评分混入新口径。连招执行会显示计划步号、条件和招式。
-
-## 自动联赛
-
-服务启动即运行联赛（`LEAGUE=off`关闭）：五名选手单循环，每场两局换边系列赛，胜3分、平1分；一轮循环为一个赛季，结束时产生冠军，前两名晋级、后两名降级（青铜→星穹六段）。等级分为国际象棋Elo（初始1500，K=32，按每局结算）。比赛在后台提前计算、按时间轴“直播”：首页显示赛程、积分榜和正在进行的比赛，进入直播会从当前进度开始播放3D画面；赛间45秒、赛季间90秒。
-
-首页的「赛前竞猜」可为每场未开赛的联赛投票，并查看双方票数；猜中积1分、猜错中断连中，平局和取消不计分。进入同一场联赛直播的观众可发送和接收实时弹幕，也可在本地隐藏。观赛工具可开启浏览器中文语音，文字解说始终可见；完赛后可播放或跳过3D高光集锦，打开已完赛的联赛回放也可直接看高光。这些功能不需要模型密钥。
-
-每名选手默认使用内置策略，与真实模型走同一回合接口；`LEAGUE_ROSTER=gpt=openai:模型ID,...`可替换为已配置的真实模型控制器。内置战绩只用于验证框架，真实模型加入前用`POST /api/league/reset`（需`Authorization: Bearer $LEAGUE_ADMIN_TOKEN`）清空联赛、回放与天梯。状态与最近400场回放保存在被git忽略的`data/league/`。
-
-| 方法 | 路径 | 用途 |
-|---|---|---|
-| GET | `/api/league` | 当前赛季赛程、积分榜、直播/下一场、上赛季冠军与升降级、全部等级分 |
-| GET | `/api/league/matches?season=&fighter=` | 回放库：已完成及直播中的比赛 |
-| GET | `/api/league/matches/:id` | 比赛信息与完整回放（直播中亦可） |
-| GET | `/api/league/fighters/:id` | 选手档案：战绩、能力雷达、等级分走势、交锋记录、赛季记录 |
-| POST | `/api/league/reset` | 管理员重置联赛 |
-
-页面：`/fighter?id=gpt`选手档案，`/replays`回放库，`/?match=<id>`直接观看某场联赛。
-
-## 机器人混战
-
-从竞技场导航进入「机器人混战」或打开 `/royale`。五位内置选手在同一座 3D 浮空岛上自由交战，无需 API 密钥。每回合可移动、攻击、防御或拾取资源，并公开一句策略；可以提议集火，但不会组成正式队伍。安全区每两轮收缩，圈外扣血；若拖至第 15 轮，风暴覆盖全岛。
-
-最后存活者夺冠。生存名次依次得 10、7、5、3、1 分，每次击倒另得 2 分。混战积分进入联赛的选手榜和天梯的控制器榜，不影响星穹格斗场的双人 Elo、赛程及胜率。重播不重复计分。
-
-| 方法 | 路径 | 用途 |
-|---|---|---|
-| POST | `/api/royale` | 开始比赛；可选 `seed` 和按五位固定选手顺序排列的 `controllers`（默认内置） |
-| GET | `/api/royale/:id` | 计算进度及完整回放 |
-| GET | `/api/ladder/royale` | 混战控制器累计战绩 |
-
-使用真实控制器发起混战需要 `Authorization: Bearer $LEAGUE_ADMIN_TOKEN`；内置混战不需要令牌。
-
-## 后端竞速
-
-打开 `/race`，从健康检查端点、分页修复或批量查询优化中选择赛题。五位内置选手独立完成同一题目。每轮可以规划或提交，裁判执行五项测试并把结果实时发给观众；角色前进的关数等于当前版本通过的测试数。最先通过全部测试的选手获胜，同一轮冲线并列。完赛名次按 10、7、5、3、1 分计入联赛选手榜和控制器天梯，不影响格斗与混战排名。
-
-`runRace({taskId, controllers})` 接受五个按 GPT、Claude、Gemini、DeepSeek、Grok 排列的 `{id, async decide(view)}` 控制器。视图包含题目、输入格式、示例、表达式语法、轮次和自己的测试反馈，不包含隐藏测试用例或对手的提交。回复 `{action:"plan",reason}` 或 `{action:"submit",program,reason}`。参赛程序是 JSON 表达式树，由服务端有界解释器执行，不执行任意 JavaScript；查询题还限制比较、索引构建和查找次数。当前公开比赛只启用内置控制器。
-
-| 方法 | 路径 | 用途 |
-|---|---|---|
-| GET | `/api/race/tasks` | 公开题目、示例和测试门名称 |
-| POST | `/api/race` | 选择 `task`（可选；未选按种子抽题）开赛 |
-| GET | `/api/race/:id` | 实时提交与判题事件，以及完赛结果 |
-| GET | `/api/ladder/race` | 竞速控制器累计战绩 |
-
-## 真实模型配置与限制
-
-复制`.env.example`为`.env`并填写密钥/模型ID，然后：
+## 接入真实模型
 
 ```sh
+cp .env.example .env   # 填写 OPENAI_* / ANTHROPIC_* 密钥与模型 ID
 node --env-file=.env server.js
 ```
 
-`OPENAI_API_KEY` + `OPENAI_MODEL`启用OpenAI Responses；`ANTHROPIC_API_KEY` + `ANTHROPIC_MODEL`启用Anthropic Messages。模型ID支持英文逗号分隔。`MODEL_TIMEOUT_SECONDS`控制服务商期限，但格斗请求不超过裁判15秒/快招5秒；经典棋局默认30秒。
+真实模型和内置选手走同一套回合接口。真实模型格斗已用模拟请求测试，但还没有用真实密钥跑过。配置项、费用和安全注意事项见[接入真实模型](docs/models.md)。
 
-**真实模型格斗已实现，并通过模拟请求测试，但未使用真实密钥验证。** 单次服务商失败记当拍失误；连续3个决策回合服务商失败会中止系列赛，并提示密钥/访问权限/模型/额度/连接错误，不计天梯。合法连接返回非法招式仍记失误，而不是服务商故障。经典棋局仍通过NDJSON输出，非法落子判负，连接错误中止。
+## 项目结构
 
-密钥仅在服务端使用，不要提交`.env`。真实模型按回合调用，产生费用。默认只监听本机；不要向不受信任的用户公开加载密钥的实例，共享部署前需要鉴权和用量限制。
+```text
+server.js              HTTP 服务与全部 API 路由
+fight-match.js         格斗系列赛调度与控制器调用
+fight-controllers.js   内置策略与真实模型控制器
+fight-league.js        自动联赛：赛程、直播时间轴、Elo、竞猜
+fight-ladder.js        控制器天梯与持久化
+royale-match.js        机器人混战
+code-match.js          代码写战士（声明式战术程序解释器）
+siege-match.js         纤云堡垒攻防赛
+race-match.js          后端竞速（有界表达式解释器与判题）
+public/                前端页面、Three.js 场景与星穹主题样式
+test/                  node:test 测试
+docs/                  规则、接口文档与截图
+```
 
-## 验证
+## 测试
 
 ```sh
 npm test
 ```
 
-测试包含规则、确定性、隐私视图、计划/预算、模拟服务商、天梯持久化、异步API及200局内置循环赛；不调用付费服务。
+覆盖规则、确定性、隐私视图、计划与预算、模拟服务商、联赛与天梯持久化、异步 API，以及 200 局内置循环赛，不调用任何付费服务。
+
+## 致谢与授权
+
+- 角色形象参考 [AI Girls Atlas](https://github.com/HABAI182/ai-girls-atlas)（ZipZipPipe；DeepSeek 原角色署名上善无形）。该图集**仅限非商业用途**，本项目的角色均为原创程序化模型，没有复制上游图像或模型素材。
+- 标题字体以 SIL Open Font License 1.1 授权，许可证见 [`public/celestial-font-license.txt`](public/celestial-font-license.txt)。
+- 3D 渲染使用 [Three.js](https://threejs.org/)。
