@@ -7,7 +7,7 @@ const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
 const control = $('start'), select = $('task');
 const submission = $('submission'), submissions = new Map();
 let scene, tasks=[];
-let followLive=true;
+let liveSubmission;
 const counts = new Map();
 const rows = new Map(fighters.map(f=>{
   const row=node('li',undefined,'lane');
@@ -45,9 +45,11 @@ function showTask(task) {
   }));
   $('telemetry').textContent='提交后显示每道测试的判定。';
   $('turn').textContent='等待发车';
-  followLive=true;
+  liveSubmission=undefined;
   submissions.clear();
-  submission.replaceChildren();
+  const live=node('option','跟随实时');
+  live.value='';
+  submission.replaceChildren(live);
   $('submission-picker').hidden=true;
   $('code-panel').hidden=true;
   $('code-panel').open=false;
@@ -96,11 +98,8 @@ function addSubmissions(batch,focus) {
   }
   submission.append(group);
   $('submission-picker').hidden=false;
-  if(followLive) {
-    const latest=focus.tests?focus:entries[0];
-    submission.value=submissionKey(latest);
-    showSubmission(latest);
-  }
+  liveSubmission=focus.tests?focus:entries[0];
+  if(submission.value==='') showSubmission(liveSubmission);
 }
 
 async function onTurn(batch) {
@@ -218,9 +217,8 @@ async function launch() {
 
 select.addEventListener('change',()=>showTask(tasks.find(t=>t.id===select.value)));
 submission.addEventListener('change',()=>{
-  const beat=submissions.get(submission.value);
+  const beat=submission.value===''?liveSubmission:submissions.get(submission.value);
   if(!beat)return;
-  followLive=false;
   showSubmission(beat);
 });
 control.addEventListener('click',launch);
