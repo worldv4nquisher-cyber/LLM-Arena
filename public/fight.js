@@ -3,7 +3,7 @@ import { baseMoves, movePool, ultimates, eventTarget, mistakeLabel, cellPosition
 import { buildBroadcast, broadcastAt, buildHighlights, describeExchange, isKeyHit, roundCall, entranceStatus, edgeWarning } from './fight-broadcast.js';
 import { CONTACT, playbackCues, advancePlayback } from './fight-choreography.js';
 import { ArenaAudio } from './fight-audio.js';
-import { mountLeague, royaleTable } from './league-ui.js';
+import { mountLeague, royaleTable, siegeTable } from './league-ui.js';
 import { mountDanmaku, mountVoice } from './fight-spectator.js';
 
 const $ = id => document.getElementById(id), audio = new ArenaAudio();
@@ -267,6 +267,8 @@ json('/api/ladder/royale').then(rows=>$('ladder-royale').replaceChildren(royaleT
   .catch(()=>{$('ladder-royale').textContent='混战天梯暂时不可用。';});
 json('/api/ladder/code').then(rows=>$('ladder-code').replaceChildren(royaleTable(rows,controllerLabel,'控制器','暂无代码战绩。')))
   .catch(()=>{$('ladder-code').textContent='代码天梯暂时不可用。';});
+json('/api/ladder/siege').then(rows=>$('ladder-siege').replaceChildren(siegeTable(rows,false)))
+  .catch(()=>{$('ladder-siege').textContent='攻防赛天梯暂时不可用。';});
 league=mountLeague({onWatch:watchLeague,onUpdate:({live,season})=>{
   if(leagueMatch?.status!=='live'||leagueMatch.id===live?.id)return;
   const match=season?.matches.find(m=>m.id===leagueMatch.id);
