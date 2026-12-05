@@ -202,13 +202,14 @@ export function createArena({ env = process.env, turnDelay, raceTurnDelay = 1750
       const reserved=reserveJob('race');
       if(!reserved)return json(res,429,{error:'比赛任务已满，请稍后重试。'});
       const {id,job}=reserved;
+      const generation=ladder.raceGeneration();
       job.beats=[];
       setImmediate(async()=>{
         try {
           const replay=await runRace({taskId:task,seed,turnDelay:raceTurnDelay,
             onStart:initial=>{job.initial=initial;},onBeat:beat=>{job.beats.push(beat);}});
-          await ladder.recordRace(replay.ranking);
-          job.replay=replay;job.status='done';
+          const recorded=await ladder.recordRace(replay.ranking,generation);
+          job.replay={...replay,recorded};job.status='done';
         }catch{job.status='error';job.error='竞速计算失败。';}
       });
       return json(res,202,{id});

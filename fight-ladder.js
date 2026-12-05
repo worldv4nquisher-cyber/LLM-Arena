@@ -18,7 +18,7 @@ function addRaceResult(entries,ranking,key) {
   }
 }
 export function createLadder({path=new URL('./data/ladder.json',import.meta.url)}={}) {
-  let entries={},pairs={},royale=emptyRoyale(),race=emptyRace(),queue=Promise.resolve();
+  let entries={},pairs={},royale=emptyRoyale(),race=emptyRace(),raceGeneration=0,queue=Promise.resolve();
   const ready=(async()=>{if(path===null)return;try{const data=JSON.parse(await readFile(path,'utf8'));if(data.version===1&&data.entries&&data.pairs){entries=data.entries;pairs=data.pairs;if(data.royale?.fighters&&data.royale?.controllers)royale=data.royale;if(data.race?.fighters&&data.race?.controllers)race=data.race;}}catch{/* Persistence is best effort. */}})();
   async function persist() {
     if(path===null)return;
@@ -30,16 +30,19 @@ export function createLadder({path=new URL('./data/ladder.json',import.meta.url)
     } catch {/* In-memory results remain available. */}
   }
   return {
-    async reset(){await ready;entries={};pairs={};royale=emptyRoyale();race=emptyRace();queue=queue.then(persist);await queue;},
+    async reset(){raceGeneration++;await ready;entries={};pairs={};royale=emptyRoyale();race=emptyRace();queue=queue.then(persist);await queue;},
+    raceGeneration(){return raceGeneration;},
     async raceSnapshot(group='controllers'){
       await ready;
       return Object.values(race[group]).sort((a,b)=>b.points-a.points||b.wins-a.wins||b.finishes-a.finishes||a.id.localeCompare(b.id));
     },
-    async recordRace(ranking){
+    async recordRace(ranking,generation){
       await ready;
+      if(generation!==raceGeneration)return false;
       addRaceResult(race.fighters,ranking,'id');
       addRaceResult(race.controllers,ranking,'controller');
       queue=queue.then(persist);await queue;
+      return generation===raceGeneration;
     },
     async royaleSnapshot(group='controllers'){await ready;return royaleStandings(royale[group]);},
     async recordRoyale(ranking){

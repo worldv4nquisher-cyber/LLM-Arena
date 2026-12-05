@@ -164,7 +164,8 @@ async function launch() {
     await pause(1450);
     if(leaders.length)scene?.celebrate(replay.ranking);
     $('phase').textContent=leaders.length?'颁奖时刻':'比赛结束';
-    $('call').textContent=leaders.length?`${names} 最先通过全部测试，成绩已计入天梯与联赛。`:'本场无人通过全部测试。';
+    const finishCall=leaders.length?`${names} 最先通过全部测试。`:'本场无人通过全部测试。';
+    $('call').textContent=finishCall+(replay.recorded?'成绩已计入天梯与联赛。':'联赛已重置，本场不计积分。');
     showMoment('podium','OFFICIAL RESULT',leaders.length?`${names} ${leaders.length>1?'并列冠军':'夺冠'}`:'无人完赛');
     showRanking(replay.ranking);
     await standings();

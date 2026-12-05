@@ -72,9 +72,47 @@ test('race route publishes live tests and records separate league and ladder res
   }
   assert.ok(live);
   assert.equal(job.status,'done');
+  assert.equal(job.replay.recorded,true);
   assert.equal(job.replay.ranking[0].id,'gemini');
   assert.equal((await get('/api/league')).race[0].id,'gemini');
   assert.equal((await get('/api/ladder/race'))[0].id,'builtin:gemini');
   assert.deepEqual(await get('/api/ladder/royale'),[]);
   assert.deepEqual(await get('/api/ladder'),[]);
+});
+
+test('a race that began before the league reset cannot restore pre-reset points', async t => {
+  const ladder=createLadder({path:null});
+  const recordRace=ladder.recordRace.bind(ladder);
+  let allowRecord, raceFinished;
+  const waiting=new Promise(resolve=>{allowRecord=resolve;});
+  const finish=new Promise(resolve=>{raceFinished=resolve;});
+  ladder.recordRace=async(...args)=>{
+    raceFinished();
+    await waiting;
+    return recordRace(...args);
+  };
+  const server=createArena({
+    env:{LEAGUE_ADMIN_TOKEN:'test-admin'},ladder,raceTurnDelay:0,
+    league:{path:null,autostart:false},
+  });
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>{allowRecord();return new Promise(resolve=>server.close(resolve));});
+  const base='http://127.0.0.1:'+server.address().port;
+  const post=(path,body)=>fetch(base+path,{method:'POST',headers:{
+    'Content-Type':'application/json',Authorization:'Bearer test-admin',
+  },body:JSON.stringify(body)});
+  const start=await post('/api/race',{task:'endpoint'});
+  assert.equal(start.status,202);
+  const {id}=await start.json();
+  await finish;
+  assert.equal((await post('/api/league/reset',{})).status,200);
+  allowRecord();
+  const getRace=async()=>(await fetch(base+'/api/race/'+id)).json();
+  let job=await getRace();
+  for(let i=0;i<100&&job.status==='running';i++) {await delay(5);job=await getRace();}
+  assert.equal(job.status,'done');
+  assert.equal(job.replay.recorded,false);
+  assert.deepEqual(await (await fetch(base+'/api/ladder/race')).json(),[]);
+  assert.deepEqual((await (await fetch(base+'/api/league')).json()).race,[]);
 });
