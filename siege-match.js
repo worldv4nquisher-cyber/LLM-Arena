@@ -42,8 +42,8 @@ export function createSiegeController(id, seed) {
       }
       const [target] = available.sort((a, b) =>
         (a.hp + (style.rush ? 0 : a.shield ?? 7) + a.bias) - (b.hp + (style.rush ? 0 : b.shield ?? 7) + b.bias));
-      if (style.charge && !charge && turn < turns && target.hp > 10) return pick('charge', '积蓄能量，下一发脉冲集中爆发');
       if (style.scan && !charge && turn === 1) return pick('scan', '先读取三座塔的护盾分布');
+      if (style.charge && !charge && turn < turns && target.hp > 10) return pick('charge', '积蓄能量，下一发脉冲集中爆发');
       return pick('pulse-' + target.id, charge ? '释放蓄能脉冲，打穿当前塔位' : '集中火力争取拿下当前塔位');
     },
   };

@@ -13,7 +13,9 @@ const play = (lineup = players) => runSiege({ players: lineup, controllers: line
 test('built-in players swap roles and earn scores only through resolved decisions', async () => {
   const replay = await play();
   assert.deepEqual(replay, await play());
-  assert.notDeepEqual(replay.scores, (await play(['gemini', 'deepseek'])).scores);
+  const deepseekMatch = await play(['gemini', 'deepseek']);
+  assert.notDeepEqual(replay.scores, deepseekMatch.scores);
+  assert.equal(deepseekMatch.beats.find(b => b.actor === 1 && b.phase === 'attack' && b.turn === 1)?.action.kind, 'scan');
   const builds = replay.beats.filter(b => b.phase === 'build');
   assert.deepEqual(builds.map(b => b.round), [1, 2]);
   assert.equal(builds[0].before.defender, builds[1].before.attacker);
