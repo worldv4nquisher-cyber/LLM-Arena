@@ -21,6 +21,20 @@ export function royaleTable(rows, name = id => fighter(id).name, entrantLabel = 
   rows.forEach((r,i)=>{const tr=node('tr');[i+1,name(r.id),r.played,r.wins,r.kos,r.points].forEach(value=>tr.append(node('td',String(value))));body.append(tr);});
   table.append(thead,body);return table;
 }
+export function siegeTable(rows, league) {
+  if (!rows.length) return node('p', '暂无攻防赛战绩。', 'league-status');
+  const table = node('table'), head = node('thead'), labels = node('tr'), body = node('tbody');
+  ['名次', league ? '选手' : '控制器', '场次', '胜', '平', league ? '积分' : '胜率'].forEach(label => labels.append(node('th', label)));
+  head.append(labels);
+  rows.forEach((row, i) => {
+    const tr = node('tr');
+    const name = league ? fighter(row.id).name : row.id.startsWith('builtin:') ? '内置 · ' + fighter(row.id.slice(8)).name : row.id;
+    [i + 1, name, row.played, row.wins, row.draws, league ? row.points : Math.round(row.winRate * 100) + '%'].forEach(value => tr.append(node('td', value)));
+    body.append(tr);
+  });
+  table.append(head, body);
+  return table;
+}
 export function matchStatus(m,now) {
   if(m.status==='done')return m.result.winner===null?`平局 ${m.result.wins.join(' : ')}`:`${fighter(m.players[m.result.winner]).name} 胜 ${m.result.wins.join(' : ')}`;
   if(m.status==='live')return `直播中 · ${clock(now-m.startedAt)} / ${clock(m.duration)}`;
@@ -124,7 +138,7 @@ export function mountLeague({onWatch,onUpdate}) {
   }
   async function refresh() {
     const id=++refreshId;
-    try{const r=await fetch(`/api/league?spectator=${spectator}`),json=await r.json();if(!r.ok)throw new Error(json.error);if(id!==refreshId)return;data=json;offset=data.now-Date.now();render();$('league-royale').replaceChildren(royaleTable(data.royale??[]));if(data.season)prediction();onUpdate?.(data);}
+    try{const r=await fetch(`/api/league?spectator=${spectator}`),json=await r.json();if(!r.ok)throw new Error(json.error);if(id!==refreshId)return;data=json;offset=data.now-Date.now();render();$('league-royale').replaceChildren(royaleTable(data.royale??[]));$('league-siege').replaceChildren(siegeTable(data.siege??[],true));if(data.season)prediction();onUpdate?.(data);}
     catch(error){if(id===refreshId)$('league-status').textContent=error.message||'联赛暂时不可用';}
   }
   refresh();setInterval(refresh,5000);setInterval(render,1000);

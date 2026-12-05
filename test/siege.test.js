@@ -71,7 +71,10 @@ test('siege route completes a match and feeds the existing league and ladder sep
   const get = async path => (await fetch(base + path)).json();
   const post = body => fetch(base + '/api/siege', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   assert.match(await (await fetch(base + '/siege')).text(), /攻防赛/);
-  assert.match(await (await fetch(base)).text(), /href="\/siege"/);
+  const home = await (await fetch(base)).text();
+  assert.match(home, /href="\/siege"/);
+  assert.match(home, /href="\/siege">攻防赛积分榜[^<]*<\/a><\/h3><div id="league-siege"/);
+  assert.match(home, /href="\/siege#siege-standings">攻防赛天梯[^<]*<\/a><\/h3><div id="ladder-siege"/);
   assert.equal((await post({ players: ['gpt', 'gpt'] })).status, 400);
   assert.equal((await post({ players: ['gpt', 'openai:test'] })).status, 400);
   const reply = await post({ players, seed });

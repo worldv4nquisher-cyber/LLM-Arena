@@ -1,5 +1,5 @@
 import { fighters } from './fight-engine.js';
-import { fighter, node } from './league-ui.js';
+import { fighter, node, siegeTable } from './league-ui.js';
 import { SiegeScene } from './siege-scene.js';
 
 const $ = suffix => document.getElementById('siege-' + suffix);
@@ -74,25 +74,11 @@ async function json(path, init) {
   if (!response.ok) throw new Error(data.error || '请求失败。');
   return data;
 }
-function standings(rows, league) {
-  if (!rows.length) return node('p', '暂无攻防赛战绩。');
-  const table = node('table'), head = node('thead'), labels = node('tr'), body = node('tbody');
-  ['名次', league ? '选手' : '控制器', '场次', '胜', '平', league ? '积分' : '胜率'].forEach(label => labels.append(node('th', label)));
-  head.append(labels);
-  rows.forEach((row, i) => {
-    const tr = node('tr');
-    const name = league ? fighter(row.id).name : row.id.startsWith('builtin:') ? '内置 · ' + fighter(row.id.slice(8)).name : row.id;
-    [i + 1, name, row.played, row.wins, row.draws, league ? row.points : Math.round(row.winRate * 100) + '%'].forEach(value => tr.append(node('td', value)));
-    body.append(tr);
-  });
-  table.append(head, body);
-  return table;
-}
 function refreshStandings() {
   for (const league of [true, false]) {
     const target = $(league ? 'league' : 'ladder');
     json(league ? '/api/league' : '/api/ladder/siege')
-      .then(data => target.replaceChildren(standings(league ? data.siege ?? [] : data, league)))
+      .then(data => target.replaceChildren(siegeTable(league ? data.siege ?? [] : data, league)))
       .catch(() => { target.textContent = '暂不可用。'; });
   }
 }
