@@ -1,6 +1,7 @@
 import { fighters } from './fight-engine.js';
 import { fighter, node, raceTable } from './league-ui.js';
 import { RaceScene } from './race-scene.js';
+import { watchRace } from './race-watch.js';
 
 const $ = id => document.getElementById(id);
 const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
@@ -60,7 +61,6 @@ function updateLane(id,passed) {
   const {count,segments}=rows.get(id);
   count.textContent=`${passed} / 5`;
   [...segments.children].forEach((mark,i)=>mark.classList.toggle('on',i<passed));
-  scene?.progress(id,passed);
 }
 
 function showMoment(type,tag,title) {
@@ -102,7 +102,7 @@ function addSubmissions(batch,focus) {
   if(submission.value==='') showSubmission(liveSubmission);
 }
 
-async function onTurn(batch) {
+function onTurn(batch) {
   const leaderBefore=Math.max(...counts.values());
   let focus, best=-Infinity;
   for(const beat of batch) {
@@ -125,11 +125,7 @@ async function onTurn(batch) {
     focus.passed>leaderBefore&&leaderBefore>0?`冲到第 ${focus.passed} 关！`:
     focus.action==='submit'?`通过 ${focus.passed}/5 关。`:'';
   $('call').textContent=`${name}：${focus.reason}。${advance}`;
-  const first=leaderBefore<5?batch.filter(b=>b.finished):[];
-  if(first.length) {
-    await scene?.firstFinish(first.map(b=>b.id));
-    scene?.setMode('live');
-  }
+  return leaderBefore<5?batch.filter(b=>b.finished).map(b=>b.id):[];
 }
 
 function showRanking(ranking) {
@@ -158,6 +154,7 @@ async function standings() {
 }
 
 async function launch() {
+  let present=Promise.resolve(), active=true;
   control.disabled=true;select.disabled=true;
   $('result').hidden=true;
   $('radio').replaceChildren();
@@ -177,18 +174,24 @@ async function launch() {
     $('phase').textContent='比赛进行中';
     await pause(550);
     $('moment').hidden=true;
-    let seen=0, replay;
     const until=Date.now()+4*60_000;
-    while(!replay&&Date.now()<until) {
-      const job=await json('/api/race/'+id);
-      if(job.status==='error')throw new Error(job.error);
-      const pending=job.beats.slice(seen);
-      for(const turn of new Set(pending.map(b=>b.turn)))await onTurn(pending.filter(b=>b.turn===turn));
-      seen+=pending.length;
-      replay=job.replay;
-      if(!replay)await pause(220);
-    }
-    if(!replay)throw new Error('比赛等待超时，请重试。');
+    const replay=await watchRace({
+      load:()=>json('/api/race/'+id),
+      wait:()=>pause(220),
+      expired:()=>!document.hidden&&Date.now()>=until,
+      onTurn(batch) {
+        const first=onTurn(batch);
+        present=present.then(async()=>{
+          if(!active||!scene)return;
+          for(const beat of batch)scene.progress(beat.id,beat.passed);
+          if(first.length) {
+            await scene.firstFinish(first);
+            if(active)scene?.setMode('live');
+          }
+        }).catch(graphicsLost);
+      },
+    });
+    await present;
     const leaders=replay.ranking.filter(p=>p.place===1&&p.finished!==null);
     const names=leaders.map(p=>fighter(p.id).name).join(' / ');
     if(leaders.length) {
@@ -204,6 +207,7 @@ async function launch() {
     showRanking(replay.ranking);
     await standings();
   } catch(error) {
+    active=false;
     $('phase').textContent='比赛未完成';
     $('call').textContent=error.message;
     $('moment').hidden=true;

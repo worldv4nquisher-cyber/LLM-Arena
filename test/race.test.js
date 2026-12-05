@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { racePlayers, raceTasks, runRace } from '../race-match.js';
 import { advanceFinisher, finishLine, hasCrossed, replayPosition } from '../public/race-motion.js';
+import { watchRace } from '../public/race-watch.js';
 import { createLadder } from '../fight-ladder.js';
 import { createArena } from '../server.js';
 
@@ -65,6 +66,23 @@ test('finish and recap wait for the winner to cross, independent of frame speed'
   }
   assert.ok(replay[0].z<finishLine);
   assert.ok(replay[1].z>finishLine);
+});
+
+test('polling retrieves a finished race even while rendering is suspended and the deadline has elapsed', async () => {
+  const first={turn:1,id:'claude',finished:true};
+  const next={turn:2,id:'grok',finished:true};
+  const replay={ranking:[first,next]};
+  const jobs=[{status:'running',beats:[first]},{status:'done',replay,beats:[first,next]}];
+  const seen=[];
+  let expired=false;
+  const result=await watchRace({
+    load:async()=>jobs.shift(),
+    onTurn:batch=>{seen.push(...batch);return new Promise(()=>{});},
+    wait:async()=>{expired=true;},
+    expired:()=>expired,
+  });
+  assert.equal(result,replay);
+  assert.deepEqual(seen,[first,next]);
 });
 
 test('race route publishes live tests and records separate league and ladder results', async t => {

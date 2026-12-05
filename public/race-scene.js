@@ -52,8 +52,7 @@ export class RaceScene {
     this.renderer.domElement.setAttribute('aria-hidden','true');
     container.append(this.renderer.domElement);
     this.renderer.domElement.addEventListener('webglcontextlost',()=>{
-      this.crossing?.resolve();
-      this.crossing=null;
+      this.cancelCrossing();
       onLost();
     });
     this.resize=new ResizeObserver(()=>{
@@ -184,6 +183,7 @@ export class RaceScene {
       r.target=start;
     }
     if(mode==='ready'||mode==='entrance') {
+      this.cancelCrossing();
       this.finishSnapshot=null;
       this.podium.visible=false;
       for(const r of this.runners) this.progress(r.id,0);
@@ -213,6 +213,10 @@ export class RaceScene {
   playCrossing(mode,ids) {
     this.mode=mode;
     return new Promise(resolve=>{this.crossing={ids,resolve};});
+  }
+  cancelCrossing() {
+    this.crossing?.resolve();
+    this.crossing=null;
   }
   celebrate(ranking) {
     this.mode='podium';
@@ -272,9 +276,7 @@ export class RaceScene {
       if(this.mode==='first-finish') {
         this.finishSnapshot=this.runners.map(({id,z,pass})=>({id,z,pass}));
       }
-      const {resolve}=this.crossing;
-      this.crossing=null;
-      resolve();
+      this.cancelCrossing();
     }
   }
 }

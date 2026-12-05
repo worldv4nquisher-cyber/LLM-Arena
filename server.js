@@ -25,6 +25,7 @@ const assets = new Map([
   ['/race.js', ['race.js', 'text/javascript; charset=utf-8']],
   ['/race-scene.js', ['race-scene.js', 'text/javascript; charset=utf-8']],
   ['/race-motion.js', ['race-motion.js', 'text/javascript; charset=utf-8']],
+  ['/race-watch.js', ['race-watch.js', 'text/javascript; charset=utf-8']],
   ['/race.css', ['race.css', 'text/css; charset=utf-8']],
   ['/classic', ['index.html', 'text/html; charset=utf-8']],
   ['/fight.css', ['fight.css', 'text/css; charset=utf-8']],
