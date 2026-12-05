@@ -95,11 +95,11 @@ test('race route publishes live tests and records separate league and ladder res
   const get=async path=>(await fetch(base+path)).json();
   const post=body=>fetch(base+'/api/race',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await fetch(base+'/race')).status,200);
-  for(const page of ['/','/royale','/race','/code']) {
+  const pages=['/','/royale','/code','/siege','/race'];
+  for(const page of pages) {
     const markup=await (await fetch(base+page)).text();
     const nav=markup.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0];
-    assert.match(nav,/href="\/code"/);
-    assert.match(nav,/href="\/race"/);
+    for(const event of pages)assert.ok(nav?.includes(`href="${event}"`),`${page} links to ${event}`);
   }
   assert.equal((await get('/api/race/tasks')).length,3);
   assert.equal((await post({task:'missing'})).status,400);
@@ -132,6 +132,8 @@ test('race route publishes live tests and records separate league and ladder res
   assert.equal(league.race[0].id,'gemini');
   assert.equal(league.code.find(r=>r.wins).id,codeReplay.winner);
   assert.equal((await get('/api/ladder/code')).find(r=>r.wins).id,'builtin:'+codeReplay.winner);
+  assert.deepEqual(league.siege,[]);
+  assert.deepEqual(await get('/api/ladder/siege'),[]);
   assert.deepEqual(await get('/api/ladder/royale'),[]);
   assert.deepEqual(await get('/api/ladder'),[]);
 });

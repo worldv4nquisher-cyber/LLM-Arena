@@ -14,6 +14,7 @@ import { createDanmaku } from './fight-danmaku.js';
 import { runRoyale } from './royale-match.js';
 import { defaultRoyalePlayers } from './royale-standings.js';
 import { raceTasks, runRace } from './race-match.js';
+import { createSiegeController, runSiege, siegeRoster } from './siege-match.js';
 import { codePlayers, codeTask, runCodeMatch } from './code-match.js';
 
 const assets = new Map([
@@ -28,6 +29,10 @@ const assets = new Map([
   ['/race-motion.js', ['race-motion.js', 'text/javascript; charset=utf-8']],
   ['/race-watch.js', ['race-watch.js', 'text/javascript; charset=utf-8']],
   ['/race.css', ['race.css', 'text/css; charset=utf-8']],
+  ['/siege', ['siege.html', 'text/html; charset=utf-8']],
+  ['/siege.js', ['siege.js', 'text/javascript; charset=utf-8']],
+  ['/siege-scene.js', ['siege-scene.js', 'text/javascript; charset=utf-8']],
+  ['/siege.css', ['siege.css', 'text/css; charset=utf-8']],
   ['/code', ['code.html', 'text/html; charset=utf-8']],
   ['/code.css', ['code.css', 'text/css; charset=utf-8']],
   ['/code.js', ['code.js', 'text/javascript; charset=utf-8']],
@@ -218,6 +223,30 @@ export function createArena({ env = process.env, turnDelay, raceTurnDelay = 1750
           const recorded=await ladder.recordRace(replay.ranking,generation);
           job.replay={...replay,recorded};job.status='done';
         }catch{job.status='error';job.error='竞速计算失败。';}
+      });
+      return json(res,202,{id});
+    }
+    if (req.method === 'GET' && path === '/api/ladder/siege') return json(res, 200, await ladder.siegeSnapshot());
+    if (req.method === 'GET' && /^\/api\/siege\/[^/]+$/.test(path)) {
+      const job=jobs.get(path.split('/').at(-1));
+      return job?.event==='siege'?json(res,200,job):json(res,404,{error:'找不到攻防任务。'});
+    }
+    if (req.method === 'POST' && path === '/api/siege') {
+      if(!validJSON(req))return json(res,415,{error:'仅接受本站的 JSON 比赛请求。'});
+      const input=await matchInput(req),seed=input?.seed??randomInt(0x100000000),players=input?.players??['gpt','claude'];
+      if(!input||typeof input!=='object'||Array.isArray(input)||!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff||
+        !Array.isArray(players)||players.length!==2||new Set(players).size!==2||!players.every(id=>siegeRoster.includes(id))) {
+        return json(res,400,{error:'攻防赛需要两位不同的内置选手和有效种子。'});
+      }
+      const reserved=reserveJob('siege');
+      if(!reserved)return json(res,429,{error:'比赛任务已满，请稍后重试。'});
+      const {id,job}=reserved;
+      setImmediate(async()=>{
+        try {
+          const replay=await runSiege({players,controllers:players.map(p=>createSiegeController(p,seed)),seed,deadlines,onProgress:p=>{job.progress=p;}});
+          await ladder.recordSiege(replay);
+          job.replay=replay;job.status='done';
+        }catch{job.status='error';job.error='攻防赛计算失败。';}
       });
       return json(res,202,{id});
     }
