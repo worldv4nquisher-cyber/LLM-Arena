@@ -5,7 +5,9 @@ import { RaceScene } from './race-scene.js';
 const $ = id => document.getElementById(id);
 const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
 const control = $('start'), select = $('task');
+const submission = $('submission'), submissions = new Map();
 let scene, tasks=[];
+let followLive=true;
 const counts = new Map();
 const rows = new Map(fighters.map(f=>{
   const row=node('li',undefined,'lane');
@@ -43,6 +45,10 @@ function showTask(task) {
   }));
   $('telemetry').textContent='提交后显示每道测试的判定。';
   $('turn').textContent='等待发车';
+  followLive=true;
+  submissions.clear();
+  submission.replaceChildren();
+  $('submission-picker').hidden=true;
   $('code-panel').hidden=true;
   $('code-panel').open=false;
 }
@@ -60,6 +66,41 @@ function showMoment(type,tag,title) {
   $('moment-tag').textContent=tag;
   $('moment-title').textContent=title;
   $('moment').hidden=false;
+}
+
+const submissionKey=beat=>`${beat.turn}:${beat.id}`;
+function showSubmission(beat) {
+  beat.tests.forEach((test,i)=>{
+    const gate=$('gates').children[i];
+    gate.dataset.status=test.passed?'pass':'fail';
+    gate.lastElementChild.textContent=test.passed?'通过':'未过';
+    gate.title=test.error??'';
+  });
+  const name=fighter(beat.id).name;
+  const error=beat.tests.find(t=>t.error)?.error;
+  $('telemetry').textContent=`${name} · 第 ${beat.turn} 轮 · ${beat.passed}/5 关${error?' · '+error:''}`;
+  $('code').textContent=beat.code;
+  $('code-panel').hidden=false;
+}
+
+function addSubmissions(batch,focus) {
+  const entries=batch.filter(b=>b.tests);
+  if(!entries.length)return;
+  const group=node('optgroup');
+  group.label=`第 ${batch[0].turn} 轮`;
+  for(const beat of entries) {
+    const option=node('option',`${fighter(beat.id).name} · ${beat.passed}/5 关`);
+    option.value=submissionKey(beat);
+    submissions.set(option.value,beat);
+    group.append(option);
+  }
+  submission.append(group);
+  $('submission-picker').hidden=false;
+  if(followLive) {
+    const latest=focus.tests?focus:entries[0];
+    submission.value=submissionKey(latest);
+    showSubmission(latest);
+  }
 }
 
 function onTurn(batch) {
@@ -82,17 +123,7 @@ function onTurn(batch) {
   }
   $('turn').textContent=`第 ${batch[0].turn} 轮`;
   const name=fighter(focus.id).name;
-  if(focus.tests) {
-    focus.tests.forEach((test,i)=>{
-      const gate=$('gates').children[i];
-      gate.dataset.status=test.passed?'pass':'fail';
-      gate.lastElementChild.textContent=test.passed?'通过':'未过';
-      gate.title=test.error??'';
-    });
-    $('telemetry').textContent=`${name} · ${focus.passed}/5 关 · ${focus.tests.find(t=>t.error)?.error??'本轮提交'}`;
-    $('code').textContent=focus.code;
-    $('code-panel').hidden=false;
-  }
+  addSubmissions(batch,focus);
   const advance=focus.finished?'全部通过，冲线！':
     focus.passed>leaderBefore&&leaderBefore>0?`冲到第 ${focus.passed} 关！`:
     focus.action==='submit'?`通过 ${focus.passed}/5 关。`:'';
@@ -182,6 +213,12 @@ async function launch() {
 }
 
 select.addEventListener('change',()=>showTask(tasks.find(t=>t.id===select.value)));
+submission.addEventListener('change',()=>{
+  const beat=submissions.get(submission.value);
+  if(!beat)return;
+  followLive=false;
+  showSubmission(beat);
+});
 control.addEventListener('click',launch);
 standings();
 try {

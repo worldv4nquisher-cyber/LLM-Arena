@@ -73,6 +73,10 @@ test('race route publishes live tests and records separate league and ladder res
   assert.ok(live);
   assert.equal(job.status,'done');
   assert.equal(job.replay.recorded,true);
+  const submissions=job.beats.filter(b=>b.turn===1&&b.action==='submit');
+  assert.ok(submissions.length>1);
+  assert.ok(submissions.every(b=>b.code&&b.tests.length===job.initial.task.gates.length));
+  assert.ok(new Set(submissions.map(b=>b.passed)).size>1);
   assert.equal(job.replay.ranking[0].id,'gemini');
   assert.equal((await get('/api/league')).race[0].id,'gemini');
   assert.equal((await get('/api/ladder/race'))[0].id,'builtin:gemini');

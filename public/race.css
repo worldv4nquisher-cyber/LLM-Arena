@@ -61,6 +61,8 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px soli
 h2{font-size:1.25rem;margin:6px 0}
 #prompt,#telemetry,.league-status{color:var(--muted);font-size:.83rem;line-height:1.55;margin:5px 0}
 .pit-divider{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#submission-picker{display:grid;gap:4px;margin-top:8px;color:var(--muted);font-size:.75rem}
+#submission{width:100%;min-width:0;min-height:34px;padding:4px 7px;font-size:.77rem}
 .gates{display:grid;gap:4px;margin-top:9px}
 .gate{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#101b2a;padding:4px 7px;font-size:.77rem}
 .gate strong{min-width:3em;text-align:right;font:700 .67rem var(--mono);color:var(--muted)}
